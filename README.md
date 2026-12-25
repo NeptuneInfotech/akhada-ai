@@ -1,9 +1,10 @@
 # AkhadaAI — Voice-First Hinglish AI Gym & Accountability Coach
 
-> **Sarvam Year-End Hackathon (Dec 25 – 30, 2026) · Track: Resolution 02 — Hit the Gym**
+> **Sarvam Year-End Hackathon (Dec 25 – 30, 2026) · Track: Resolution 02 — Hit the Gym**  
+> **Live App:** **[https://akhada.neptuneinfotech.in](https://akhada.neptuneinfotech.in)** · **API Health:** [akhada.neptuneinfotech.in/health](https://akhada.neptuneinfotech.in/health)
 
 AkhadaAI helps Indian gym-goers stick to their fitness resolutions by turning voice into action:
-1. **Morning Wake-Up & Accountability Call** — Calls you in Hinglish/Indian languages with a custom motivating opener (via optional Spokiva telephony or live browser voice call).
+1. **Morning Wake-Up & Accountability Call** — Calls you in Hinglish/Indian languages with a custom motivating opener (`Sarvam 105B` + `Bulbul v4 Flash` sports voice, plus optional Spokiva PSTN telephony bridge).
 2. **Hands-Free Gym Voice Coach** — Tap & speak mid-workout (*"Bench press 60kg 10 reps done"*); AkhadaAI transcribes Hinglish speech (`Saaras v4`), parses sets/reps/calories (`Sarvam 105B`), speaks back instant coaching + rest cues (`Bulbul v4 Flash`), and starts your rest timer.
 3. **Workout & Diet PDF Scanner** — Upload any trainer PDF or meal chart (`Document AI / sarvam-vision-v1`) to extract exercises, protein, and calorie targets.
 4. **Excuse & Cheat-Meal Judge** — Calibrated probability scoring (`Sarvam Prism /v2/systemone`) tells you whether an excuse is legit recovery or pure procrastination.
@@ -24,12 +25,17 @@ AkhadaAI helps Indian gym-goers stick to their fitness resolutions by turning vo
 
 ---
 
-## Architecture
+## Architecture & Engineering Docs
+
+- [System Architecture](docs/ARCHITECTURE.md)
+- [Sarvam AI Integration Reference](docs/SARVAM_INTEGRATION.md)
+- [Zero-Load Production Deployment Guide](docs/DEPLOYMENT.md)
+- Agent Rules & Skills: [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md), `.agents/skills/`
 
 ```mermaid
 flowchart LR
-    U[Gym User / Mic / PDF] --> FE[Next.js Web App]
-    FE --> API[FastAPI Backend]
+    U[Gym User / Mic / PDF] --> FE[Next.js Standalone UI]
+    FE --> API[FastAPI + CreditGuardLimiter]
     API --> STT[Saaras v4 STT]
     API --> LLM[Sarvam 105B Conversations]
     API --> TTS[Bulbul v4 Flash TTS]
@@ -42,10 +48,16 @@ flowchart LR
 
 ---
 
+## Production Safety & Zero-Load CI/CD
+- **Credit Guard Rate Limiter** (`backend/app/rate_limit.py`): Per-IP hourly limit + daily AI call cap protecting Sarvam API credits on public deployments.
+- **Zero Server Build Load** (`.github/workflows/deploy.yml`): GitHub Actions runs `pytest`, ESLint, and `next build` (`output: "standalone"`), shipping a pre-built tarball (`deploy.sh`) to PM2 behind nginx.
+
+---
+
 ## Quick Setup (Local)
 
 ### Prerequisites
-- Python 3.10+ (or `uv`)
+- Python 3.11+ (or `uv`)
 - Node.js 18+
 - A Sarvam AI API Key from [Indus Key Management](https://indus.sarvam.ai/key-management)
 
@@ -77,7 +89,7 @@ npm install
 npm run dev
 ```
 
-Open **http://localhost:3000**.
+Open **http://localhost:3000** (or **https://akhada.neptuneinfotech.in** for the live deployment).
 
 ---
 
