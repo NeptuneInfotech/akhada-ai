@@ -33,15 +33,16 @@ GYM_KEYTERMS = [
 ]
 
 LANGUAGE_SPEAKER_MAP = {
-    "hi-IN": "ratan_hi_sports",
-    "en-IN": "ashwin_en_sports_energetic",
-    "gu-IN": "bhavik_gu_conversation",
-    "mr-IN": "nilesh_mr_conversation",
-    "ta-IN": "aravind_ta_ads",
-    "te-IN": "tarun_te_narration",
-    "kn-IN": "chetan_kn_conversation",
-    "bn-IN": "arnab_bn_conversation",
-    "pa-IN": "anand_pa_conversation",
+    "hi-IN": ("ratan_hi_sports", "bulbul:v4-flash"),
+    "en-IN": ("ashwin_en_sports_energetic", "bulbul:v4-flash"),
+    "gu-IN": ("bhavik_gu_conversation", "bulbul:v4-flash"),
+    "mr-IN": ("nilesh_mr_conversation", "bulbul:v4-flash"),
+    "ta-IN": ("aravind_ta_ads", "bulbul:v4-flash"),
+    "te-IN": ("tarun_te_narration", "bulbul:v4-flash"),
+    "kn-IN": ("chetan_kn_conversation", "bulbul:v4-flash"),
+    "ml-IN": ("shubh", "bulbul:v3"),
+    "bn-IN": ("arnab_bn_conversation", "bulbul:v4-flash"),
+    "pa-IN": ("anand_pa_conversation", "bulbul:v4-flash"),
 }
 
 
@@ -91,9 +92,14 @@ class SarvamService:
         return {
             "hi-IN": "Natural Hinglish (conversational Hindi + English fitness terms in clean Roman script so TTS speaks naturally).",
             "en-IN": "Energetic Indian English with friendly gym-buddy encouragement.",
-            "gu-IN": "Natural Gujarati mixed with simple everyday fitness terms (in clean Gujarati script or simple readable Gujarati).",
+            "gu-IN": "Natural Gujarati mixed with simple everyday fitness terms (in clean Gujarati script).",
             "mr-IN": "Natural Marathi mixed with simple everyday fitness terms (in clean Marathi Devanagari script).",
             "ta-IN": "Natural conversational Tamil mixed with simple fitness terms (in clean Tamil script).",
+            "te-IN": "Natural conversational Telugu mixed with simple fitness terms (in clean Telugu script).",
+            "kn-IN": "Natural conversational Kannada mixed with simple fitness terms (in clean Kannada script).",
+            "ml-IN": "Natural conversational Malayalam mixed with simple fitness terms (in clean Malayalam script).",
+            "bn-IN": "Natural conversational Bengali mixed with simple fitness terms (in clean Bengali script).",
+            "pa-IN": "Natural conversational Punjabi mixed with simple fitness terms (in clean Gurmukhi script).",
         }.get(language_code, f"Natural conversational tone suitable for {language_code}.")
 
     def run_coach_turn(
@@ -167,14 +173,15 @@ class SarvamService:
         language_code: str = "hi-IN",
         speaker: str | None = None,
     ) -> dict[str, Any]:
-        """Generate natural Indian coach audio using Bulbul v4 Flash."""
+        """Generate natural Indian coach audio using Bulbul v4 Flash (with bulbul:v3 for ml-IN)."""
         tts_lang = language_code if language_code in LANGUAGE_SPEAKER_MAP else "hi-IN"
-        chosen_speaker = speaker or LANGUAGE_SPEAKER_MAP.get(tts_lang, "ratan_hi_sports")
+        default_speaker, tts_model = LANGUAGE_SPEAKER_MAP[tts_lang]
+        chosen_speaker = speaker or default_speaker
 
         response = self.client.text_to_speech.convert(
             text=text,
             language_code=tts_lang,
-            model="bulbul:v4-flash",
+            model=tts_model,
             speaker=chosen_speaker,
             output_audio_codec="mp3",
             enable_preprocessing=True,
@@ -186,7 +193,7 @@ class SarvamService:
             "audio_bytes": audio_bytes,
             "content_type": "audio/mpeg",
             "speaker": chosen_speaker,
-            "model": "bulbul:v4-flash",
+            "model": tts_model,
         }
 
     def judge_excuse(

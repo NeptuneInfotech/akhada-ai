@@ -88,6 +88,7 @@ def test_health_and_coach_text_turn(tmp_path):
     res = client.get("/health")
     assert res.status_code == 200
     assert res.json()["service"] == "akhada-ai"
+    assert len(res.json()["supported_languages"]) == 10
 
     turn = client.post("/api/coach/text-turn", json={"text": "Bench press 60kg 10 reps done", "language_code": "hi-IN"})
     assert turn.status_code == 200

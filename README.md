@@ -8,7 +8,7 @@ AkhadaAI helps Indian gym-goers stick to their fitness resolutions by turning vo
 2. **Hands-Free Gym Voice Coach** — Tap & speak mid-workout (*"Bench press 60kg 10 reps done"*); AkhadaAI transcribes Hinglish speech (`Saaras v4`), parses sets/reps/calories (`Sarvam 105B`), speaks back instant coaching + rest cues (`Bulbul v4 Flash`), and starts your rest timer.
 3. **Workout & Diet PDF Scanner** — Upload any trainer PDF or meal chart (`Document AI / sarvam-vision-v1`) to extract exercises, protein, and calorie targets.
 4. **Excuse & Cheat-Meal Judge** — Calibrated probability scoring (`Sarvam Prism /v2/systemone`) tells you whether an excuse is legit recovery or pure procrastination.
-5. **Multilingual Indian Fitness Companion** — Translate plans & summaries across Indian languages (`Mayura / mayura:v1`).
+5. **10-Language Pan-Indian Fitness Companion** — Voice, scripts, UI presets, and plan translations across **10 Indian languages**: Hinglish/Hindi (`hi-IN`), Indian English (`en-IN`), Gujarati (`gu-IN`), Marathi (`mr-IN`), Tamil (`ta-IN`), Telugu (`te-IN`), Kannada (`kn-IN`), Malayalam (`ml-IN`), Bengali (`bn-IN`), and Punjabi (`pa-IN`) via `Mayura` (`mayura:v1`).
 
 ---
 
@@ -16,13 +16,13 @@ AkhadaAI helps Indian gym-goers stick to their fitness resolutions by turning vo
 
 | Component | Model / Service | Usage in AkhadaAI |
 |---|---|---|
-| **Saaras v4** | `saaras:v4` (`codemix` + `keyterms`) | Hinglish & Indian-language speech-to-text for gym logging (`POST /speech-to-text`) |
+| **Saaras v4** | `saaras:v4` (`codemix` + `keyterms`) | 10-language & Hinglish speech-to-text for gym logging (`POST /speech-to-text`) |
 | **Sarvam 105B** | `sarvam-105b-conversations` & `sarvam-105b` | Structured workout JSON extraction, coaching replies, & wake-up scripts (`POST /v2/chat/completions`) |
-| **Bulbul v4 Flash** | `bulbul:v4-flash` (`ratan_hi_sports`, etc.) | Energetic Indian sports coach voice synthesis (`POST /text-to-speech`) |
+| **Bulbul v4 Flash / v3** | `bulbul:v4-flash` + `bulbul:v3` | Energetic regional sports coach voice synthesis across 10 languages (`POST /text-to-speech`) |
 | **Sarvam Prism** | `sarvam-prism` | Calibrated `noul` / `score` / `choice` Decisions API for excuse judging (`POST /v2/systemone`) |
 | **Document AI** | `sarvam-vision-v1` | Asynchronous PDF/image parsing for gym routines & diet charts (`POST /doc-ai/v1/job/parse`) |
-| **Mayura** | `mayura:v1` | Colloquial translation of workout summaries (`POST /translate`) |
-| **Spokiva Voice AI** | `api.spokiva.in` (`X-Spokiva-API-Key`) | Outbound PSTN wake-up accountability calls (`POST /integrations/akhada/dispatch-call`) & live call status polling |
+| **Mayura** | `mayura:v1` | Colloquial translation of workout summaries across Indian languages (`POST /translate`) |
+| **Voice Agents (Spokiva)** | `api.spokiva.in` (`X-Spokiva-API-Key`) | Outbound PSTN wake-up accountability calls (`POST /integrations/akhada/dispatch-call`) powered by Sarvam LLM/STT/TTS |
 
 ---
 

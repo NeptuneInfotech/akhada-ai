@@ -12,6 +12,7 @@ from app.db import (
     list_workout_logs,
 )
 from app.routers import coach, judge, plans, wakeup
+from app.services.sarvam_client import LANGUAGE_SPEAKER_MAP
 
 
 @asynccontextmanager
@@ -53,6 +54,7 @@ def health():
         "spokiva_telephony_configured": spokiva_ready,
         "spokiva_pstn_daily_max": s.spokiva_pstn_daily_max,
         "spokiva_pstn_used_today": count_spokiva_calls_today() if spokiva_ready else 0,
+        "supported_languages": list(LANGUAGE_SPEAKER_MAP.keys()),
         "sarvam_products": [
             "Saaras v4 (saaras:v4)",
             "Sarvam 105B (sarvam-105b / sarvam-105b-conversations)",

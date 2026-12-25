@@ -121,6 +121,116 @@ export const LANGUAGE_PACKS: Record<string, LanguagePack> = {
       "102 காய்ச்சல் மற்றும் உடல் வலி உள்ளது, ஓய்வு எடுக்கலாமா?",
     ],
   },
+  "te-IN": {
+    code: "te-IN",
+    label: "Telugu",
+    speaker: "tarun_te_narration",
+    sankalpTitle: "నేటి సంకల్పం:",
+    sankalpSubtitle:
+      "Spokiva మార్నింగ్ కాల్, జిమ్‌లో వాయిస్ లాగింగ్, మరియు ప్రతి సాకుపై Sarvam Prism చెక్.",
+    coachGreeting:
+      "నమస్తే ఛాంపియన్! ఈ రోజు మొదటి సెట్ చెప్పి log చేయండి — నేను rest timer ఇంకా తదుపరి వ్యాయామం గైడ్ చేస్తాను.",
+    inputPlaceholder:
+      "సెట్ లేదా ఆహారం టైప్ చేయండి (ఉదా. Bench press 60kg 10 reps done)...",
+    quickPrompts: [
+      "Bench press 60kg 10 reps పూర్తయింది!",
+      "Squats 80kg 3 sets చేశాను",
+      "150g పనీర్ మరియు 2 రోటీలు తిన్నాను",
+    ],
+    excusePresets: [
+      "బయట వర్షం పడుతోంది, ఈ రోజు జిమ్ మానేయవచ్చా?",
+      "2 గులాబ్ జామూన్ మరియు సమోసా తినవచ్చా?",
+      "102 జ్వరం మరియు ఒళ్ళు నొప్పులు ఉన్నాయి, విశ్రాంతి తీసుకోవాలా?",
+    ],
+  },
+  "kn-IN": {
+    code: "kn-IN",
+    label: "Kannada",
+    speaker: "chetan_kn_conversation",
+    sankalpTitle: "ಇಂದಿನ ಸಂಕಲ್ಪ:",
+    sankalpSubtitle:
+      "Spokiva ಬೆಳಗಿನ ಕರೆ, ಜಿಮ್‌ನಲ್ಲಿ voice logging, ಮತ್ತು ಪ್ರತಿ ನೆಪಕ್ಕೂ Sarvam Prism ಪರೀಕ್ಷೆ.",
+    coachGreeting:
+      "ನಮಸ್ಕಾರ ಚಾಂಪಿಯನ್! ಇಂದಿನ ಮೊದಲ ಸೆಟ್ ಹೇಳಿ log ಮಾಡಿ — ನಾನು rest timer ಮತ್ತು ಮುಂದಿನ ವ್ಯಾಯಾಮ ತಿಳಿಸುತ್ತೇನೆ.",
+    inputPlaceholder:
+      "ಸೆಟ್ ಅಥವಾ ಊಟ ಟೈಪ್ ಮಾಡಿ (ಉದಾ. Bench press 60kg 10 reps done)...",
+    quickPrompts: [
+      "Bench press 60kg 10 reps ಮುಗಿಯಿತು!",
+      "Squats 80kg 3 sets ಮಾಡಿದೆ",
+      "150g ಪನೀರ್ ಮತ್ತು 2 ರೊಟ್ಟಿ ತಿಂದೆ",
+    ],
+    excusePresets: [
+      "ಹೊರಗೆ ಮಳೆ ಬರುತ್ತಿದೆ, ಇಂದು ಜಿಮ್ ತಪ್ಪಿಸಬಹುದೇ?",
+      "2 ಗುಲಾಬ್ ಜಾಮೂನ್ ಮತ್ತು ಸಮೋಸ ತಿನ್ನಬಹುದೇ?",
+      "102 ಜ್ವರ ಮತ್ತು ಮೈಕೈ ನೋವು ಇದೆ, ವಿಶ್ರಾಂತಿ ಪಡೆಯಬೇಕೇ?",
+    ],
+  },
+  "ml-IN": {
+    code: "ml-IN",
+    label: "Malayalam",
+    speaker: "shubh (bulbul:v3)",
+    sankalpTitle: "ഇന്നത്തെ പ്രതിജ്ഞ:",
+    sankalpSubtitle:
+      "Spokiva വേക്ക്-അപ്പ് കോൾ, ജിമ്മിൽ voice logging, ഒപ്പം ഓരോ ഒഴികഴിവിനും Sarvam Prism പരിശോധനയും.",
+    coachGreeting:
+      "നമസ്കാരം ചാമ്പ്യൻ! ഇന്നത്തെ ആദ്യ സെറ്റ് പറഞ്ഞ് log ചെയ്യൂ — ഞാൻ rest timer ഉം അടുത്ത നീക്കവും പറഞ്ഞുതരാം.",
+    inputPlaceholder:
+      "സെറ്റ് അല്ലെങ്കിൽ ഭക്ഷണം ടൈപ്പ് ചെയ്യുക (ഉദാ. Bench press 60kg 10 reps done)...",
+    quickPrompts: [
+      "Bench press 60kg 10 reps കഴിഞ്ഞു!",
+      "Squats 80kg 3 sets പൂർത്തിയാക്കി",
+      "150g പനീറും 2 ചപ്പാത്തിയും കഴിച്ചു",
+    ],
+    excusePresets: [
+      "പുറത്ത് മഴയാണ്, ഇന്ന് ജിം ഒഴിവാക്കാമോ?",
+      "2 ഗുലാബ് ജാമുനും സമോസയും കഴിക്കാമോ?",
+      "102 പനിയും ശരീരവേദനയുമാണ്, വിശ്രമിക്കണോ?",
+    ],
+  },
+  "bn-IN": {
+    code: "bn-IN",
+    label: "Bengali",
+    speaker: "arnab_bn_conversation",
+    sankalpTitle: "আজকের সংকল্প:",
+    sankalpSubtitle:
+      "Spokiva মর্নিং কল, জিমে ভয়েস লগিং, এবং প্রতিটি অজুহাতে Sarvam Prism যাচাই।",
+    coachGreeting:
+      "নমস্কার চ্যাম্পিয়ন! আজকের প্রথম সেট বলে log করো — আমি rest timer আর পরের ব্যায়াম গাইড করবো।",
+    inputPlaceholder:
+      "সেট বা খাবার লিখুন (যেমন Bench press 60kg 10 reps done)...",
+    quickPrompts: [
+      "Bench press 60kg 10 reps হয়ে গেছে!",
+      "Squats 80kg ৩ সেট শেষ করলাম",
+      "150g পনির আর ২টো রুটি খেয়েছি",
+    ],
+    excusePresets: [
+      "বাইরে বৃষ্টি হচ্ছে, আজ জিম বাদ দেবো?",
+      "২টো গোলাপ জামুন আর সিঙ্গাড়া খেতে পারি?",
+      "102 জ্বর আর গায়ে ব্যথা আছে, বিশ্রাম নেবো?",
+    ],
+  },
+  "pa-IN": {
+    code: "pa-IN",
+    label: "Punjabi",
+    speaker: "anand_pa_conversation",
+    sankalpTitle: "ਅੱਜ ਦਾ ਸੰਕਲਪ:",
+    sankalpSubtitle:
+      "Spokiva ਸਵੇਰ ਦੀ ਕਾਲ, ਜਿੰਮ ਵਿੱਚ voice logging, ਅਤੇ ਹਰ ਬਹਾਨੇ 'ਤੇ Sarvam Prism ਜਾਂਚ।",
+    coachGreeting:
+      "ਸਤ ਸ੍ਰੀ ਅਕਾਲ ਚੈਂਪੀਅਨ! ਅੱਜ ਦਾ ਪਹਿਲਾ ਸੈੱਟ ਬੋਲ ਕੇ log ਕਰੋ — ਮੈਂ rest timer ਤੇ ਅਗਲਾ ਸੈੱਟ ਗਾਈਡ ਕਰਾਂਗਾ।",
+    inputPlaceholder:
+      "ਸੈੱਟ ਜਾਂ ਖਾਣਾ ਲਿਖੋ (ਜਿਵੇਂ Bench press 60kg 10 reps done)...",
+    quickPrompts: [
+      "Bench press 60kg 10 reps ਹੋ ਗਏ!",
+      "Squats 80kg ਦੇ 3 sets ਪੂਰੇ ਕੀਤੇ",
+      "150g ਪਨੀਰ ਤੇ 2 ਰੋਟੀਆਂ ਖਾਧੀਆਂ",
+    ],
+    excusePresets: [
+      "ਬਾਹਰ ਮੀਂਹ ਪੈ ਰਿਹਾ ਹੈ, ਅੱਜ ਜਿੰਮ ਛੱਡ ਦੇਵਾਂ?",
+      "2 ਗੁਲਾਬ ਜਾਮੁਨ ਤੇ ਸਮੋਸਾ ਖਾ ਲਵਾਂ?",
+      "102 ਬੁਖਾਰ ਤੇ ਸਰੀਰ ਦਰਦ ਹੈ, ਆਰਾਮ ਕਰਨਾ ਚਾਹੀਦਾ?",
+    ],
+  },
 };
 
 export const LANGUAGE_LIST = Object.values(LANGUAGE_PACKS);
