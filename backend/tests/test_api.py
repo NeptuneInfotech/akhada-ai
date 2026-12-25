@@ -33,14 +33,14 @@ class FakeSarvamService:
             "model": "bulbul:v4-flash",
         }
 
-    def judge_excuse(self, dilemma: str, context: str = ""):
+    def judge_excuse(self, dilemma: str, context: str = "", language_code: str = "hi-IN"):
         return {
             "verdict": "NO_EXCUSES_GO",
             "allow_probability": 0.14,
             "discipline_score": "weak_excuse",
             "recommended_action": "go_now",
             "probabilities": {"allow_skip_or_cheat": 0.14},
-            "coach_roast": "Baarish gym ke andar nahi hoti bhai, chup-chaap shoes pehno!",
+            "coach_roast": f"[{language_code}] Baarish gym ke andar nahi hoti bhai, chup-chaap shoes pehno!",
             "model": "sarvam-prism",
         }
 
@@ -202,4 +202,23 @@ def test_spokiva_dispatch_and_demo_phone_guard(tmp_path, monkeypatch):
     os.environ.pop("SPOKIVA_DISPATCH_URL", None)
     os.environ.pop("SPOKIVA_API_KEY", None)
     get_settings.cache_clear()
+
+
+def test_input_validation_and_language_forwarding(tmp_path):
+    client = _client(tmp_path)
+
+    assert client.post("/api/coach/text-turn", json={"text": "a", "language_code": "gu-IN"}).status_code == 400
+    assert client.post("/api/judge", json={"dilemma": "no", "language_code": "ta-IN"}).status_code == 400
+    assert (
+        client.post(
+            "/api/wakeup/trigger",
+            json={"user_name": "J", "phone_number": "123", "scheduled_time": "06:30", "goal": "Leg"},
+        ).status_code
+        == 400
+    )
+
+    gu_judge = client.post("/api/judge", json={"dilemma": "Rain outside, skip?", "language_code": "gu-IN"})
+    assert gu_judge.status_code == 200
+    assert gu_judge.json()["check"]["coach_roast"].startswith("[gu-IN]")
+
 

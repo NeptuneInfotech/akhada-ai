@@ -1,3 +1,4 @@
+import re
 import uuid
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -36,21 +37,33 @@ def get_wakeup_calls(limit: int = 15):
 
 @router.post("/trigger", dependencies=[Depends(enforce_rate_limit)])
 def trigger_wakeup_call(req: WakeupRequest, sarvam: SarvamService = Depends(get_sarvam)):
-    if not req.user_name.strip():
-        raise HTTPException(status_code=400, detail="User name is required.")
+    user_name = req.user_name.strip()
+    phone = req.phone_number.strip()
+    scheduled_time = req.scheduled_time.strip()
+    goal = req.goal.strip()
+
+    if len(user_name) < 2 or len(user_name) > 60:
+        raise HTTPException(status_code=400, detail="Your name must be between 2 and 60 characters.")
+    digits = re.sub(r"\D", "", phone)
+    if len(digits) < 10 or len(digits) > 15:
+        raise HTTPException(status_code=400, detail="Enter a valid 10-digit Indian or E.164 phone number.")
+    if not re.match(r"^\d{2}:\d{2}$", scheduled_time):
+        raise HTTPException(status_code=400, detail="Alarm time must be in HH:MM format.")
+    if len(goal) < 2 or len(goal) > 120:
+        raise HTTPException(status_code=400, detail="Today's workout focus must be between 2 and 120 characters.")
 
     script = sarvam.generate_wakeup_script(
-        user_name=req.user_name.strip(),
-        goal=req.goal.strip(),
+        user_name=user_name,
+        goal=goal,
         language_code=req.language_code,
     )
-    ref_id = f"akhada_{req.scheduled_time.replace(':', '')}_{uuid.uuid4().hex[:8]}"
+    ref_id = f"akhada_{scheduled_time.replace(':', '')}_{uuid.uuid4().hex[:8]}"
     dispatch = dispatch_outbound_wakeup_call(
-        user_name=req.user_name.strip(),
-        phone_number=req.phone_number.strip(),
+        user_name=user_name,
+        phone_number=phone,
         script_text=script,
-        goal=req.goal.strip(),
-        scheduled_time=req.scheduled_time.strip(),
+        goal=goal,
+        scheduled_time=scheduled_time,
         language_code=req.language_code,
         reference_id=ref_id,
         use_pstn=req.use_pstn,
@@ -58,10 +71,10 @@ def trigger_wakeup_call(req: WakeupRequest, sarvam: SarvamService = Depends(get_
     )
     tts = sarvam.synthesize_speech(script, language_code=req.language_code)
     saved = insert_wakeup_call(
-        user_name=req.user_name.strip(),
-        phone_number=req.phone_number.strip(),
-        scheduled_time=req.scheduled_time.strip(),
-        goal=req.goal.strip(),
+        user_name=user_name,
+        phone_number=phone,
+        scheduled_time=scheduled_time,
+        goal=goal,
         language_code=req.language_code,
         status=dispatch["status"],
         dispatch_mode=dispatch["dispatch_mode"],

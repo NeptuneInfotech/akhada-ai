@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ShieldAlert, Volume2 } from "lucide-react";
 import { PrismCheck, playBase64Audio, postPrismJudge } from "@/lib/api";
+import { getLanguagePack } from "@/lib/languages";
 
 interface Props {
   languageCode: string;
@@ -10,30 +11,34 @@ interface Props {
   onCheckCreated: (check: PrismCheck) => void;
 }
 
-const EXCUSE_PRESETS = [
-  "Bahar baarish ho rahi hai, aaj gym skip karu?",
-  "2 gulab jamun aur samosa kha lu kya?",
-  "102 fever aur body pain hai, rest lena chahiye?",
-];
-
 export default function PrismJudgeWidget({
   languageCode,
   checks,
   onCheckCreated,
 }: Props) {
-  const [dilemma, setDilemma] = useState(EXCUSE_PRESETS[0]);
+  const langPack = getLanguagePack(languageCode);
+  const [customDilemma, setCustomDilemma] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [audioB64, setAudioB64] = useState("");
   const [error, setError] = useState("");
 
+  const dilemma = customDilemma ?? langPack.excusePresets[0];
   const latest = checks[0];
   const allowPct = latest ? Math.round(latest.skip_probability * 100) : 0;
   const goPct = 100 - allowPct;
 
   async function evaluate(textOverride?: string) {
     const q = (textOverride ?? dilemma).trim();
-    if (!q || loading) return;
-    if (textOverride) setDilemma(textOverride);
+    if (loading) return;
+    if (q.length < 4) {
+      setError("Please describe your excuse or dilemma (min 4 characters).");
+      return;
+    }
+    if (q.length > 300) {
+      setError("Dilemma must be 300 characters or fewer.");
+      return;
+    }
+    if (textOverride) setCustomDilemma(textOverride);
     setLoading(true);
     setError("");
     try {
@@ -57,7 +62,7 @@ export default function PrismJudgeWidget({
   return (
     <section className="heritage-card rounded-2xl p-5 flex flex-col gap-3.5">
       <div className="flex items-center gap-2.5 pb-3 border-b border-[#C9A24B]/25">
-        <div className="h-9 w-9 rounded-xl bg-[#FBF6EC] border border-[#C9A24B]/55 flex items-center justify-center text-[#C0202E]">
+        <div className="h-9 w-9 shrink-0 rounded-xl bg-[#FBF6EC] border border-[#C9A24B]/55 flex items-center justify-center text-[#C0202E]">
           <ShieldAlert className="h-4 w-4" />
         </div>
         <div>
@@ -71,7 +76,7 @@ export default function PrismJudgeWidget({
       </div>
 
       <div className="flex flex-wrap gap-1.5">
-        {EXCUSE_PRESETS.map((p) => (
+        {langPack.excusePresets.map((p) => (
           <button
             key={p}
             type="button"
@@ -87,15 +92,22 @@ export default function PrismJudgeWidget({
       <div className="flex gap-2">
         <input
           value={dilemma}
-          onChange={(e) => setDilemma(e.target.value)}
+          onChange={(e) => {
+            setCustomDilemma(e.target.value);
+            if (error) setError("");
+          }}
           placeholder="Ask: Skip leg day? / Pizza cheat meal?"
-          className="flex-1 rounded-full bg-[#FBF6EC] border border-[#C9A24B]/45 px-3.5 py-2 text-xs text-[#1A2A31] focus:outline-none focus:border-[#123A4B]"
+          className={`flex-1 min-w-0 rounded-full bg-[#FBF6EC] border px-3.5 py-2 text-xs text-[#1A2A31] focus:outline-none ${
+            error
+              ? "border-[#C0202E]"
+              : "border-[#C9A24B]/45 focus:border-[#123A4B]"
+          }`}
         />
         <button
           type="button"
           disabled={loading}
           onClick={() => evaluate()}
-          className="rounded-full bg-[#C0202E] hover:bg-[#9E1622] text-white font-semibold text-xs px-4 py-2 disabled:opacity-50 cursor-pointer"
+          className="shrink-0 rounded-full bg-[#C0202E] hover:bg-[#9E1622] text-white font-semibold text-xs px-4 py-2 disabled:opacity-50 cursor-pointer"
         >
           {loading ? "Judging..." : "Judge"}
         </button>
@@ -126,7 +138,6 @@ export default function PrismJudgeWidget({
             </span>
           </div>
 
-          {/* Probability Bar */}
           <div className="space-y-1">
             <div className="flex justify-between text-[11px] text-[#5B6B72] font-medium">
               <span>Stay Strict ({goPct}%)</span>

@@ -87,6 +87,15 @@ class SarvamService:
             "model": "saaras:v4",
         }
 
+    def _language_style_hint(self, language_code: str) -> str:
+        return {
+            "hi-IN": "Natural Hinglish (conversational Hindi + English fitness terms in clean Roman script so TTS speaks naturally).",
+            "en-IN": "Energetic Indian English with friendly gym-buddy encouragement.",
+            "gu-IN": "Natural Gujarati mixed with simple everyday fitness terms (in clean Gujarati script or simple readable Gujarati).",
+            "mr-IN": "Natural Marathi mixed with simple everyday fitness terms (in clean Marathi Devanagari script).",
+            "ta-IN": "Natural conversational Tamil mixed with simple fitness terms (in clean Tamil script).",
+        }.get(language_code, f"Natural conversational tone suitable for {language_code}.")
+
     def run_coach_turn(
         self,
         user_text: str,
@@ -101,13 +110,7 @@ class SarvamService:
                 f"- {item['exercise']}: {item['sets']}x{item['reps']} @ {item['weight_kg']}kg"
             )
         history_ctx = "\n".join(history_lines) if history_lines else "No workouts logged today yet."
-
-        lang_hint = {
-            "hi-IN": "Natural Hinglish (mix of conversational Hindi and English fitness terms, Roman script so TTS speaks cleanly).",
-            "en-IN": "Energetic Indian English with friendly gym-bro encouragement.",
-            "gu-IN": "Conversational Gujarati mixed with simple English fitness terms.",
-            "mr-IN": "Conversational Marathi mixed with simple English fitness terms.",
-        }.get(language_code, f"Natural conversational tone suitable for {language_code}.")
+        lang_hint = self._language_style_hint(language_code)
 
         system_prompt = (
             "You are AkhadaAI Coach — an energetic, no-nonsense yet supportive Indian gym & fitness buddy. "
@@ -186,7 +189,12 @@ class SarvamService:
             "model": "bulbul:v4-flash",
         }
 
-    def judge_excuse(self, dilemma: str, context: str = "") -> dict[str, Any]:
+    def judge_excuse(
+        self,
+        dilemma: str,
+        context: str = "",
+        language_code: str = "hi-IN",
+    ) -> dict[str, Any]:
         """Evaluate skip-gym / cheat-meal excuses with calibrated probabilities via Sarvam Prism."""
         state_text = (
             f"User Fitness Dilemma: {dilemma}\n"
@@ -239,13 +247,16 @@ class SarvamService:
         legend = getattr(tier_obj, "legend", {}) or {}
         discipline_label = legend.get(score_idx, str(score_idx))
 
-        # Generate a quick punchy Hinglish coach roast/advice using Sarvam 105B
+        lang_hint = self._language_style_hint(language_code)
         roast_resp = self.client.chat.completions_v2(
             model="sarvam-105b-conversations",
             messages=[
                 {
                     "role": "system",
-                    "content": "You are AkhadaAI Coach. Give a 1-2 sentence sharp, funny, motivating Hinglish response based on the Sarvam Prism verdict. Keep it under 35 words.",
+                    "content": (
+                        f"You are AkhadaAI Coach. Give a 1-2 sentence sharp, funny, motivating response in {lang_hint} "
+                        "based on the Sarvam Prism verdict. Keep it under 35 words."
+                    ),
                 },
                 {
                     "role": "user",
@@ -370,14 +381,15 @@ class SarvamService:
         language_code: str = "hi-IN",
     ) -> str:
         """Create a customized energetic Hinglish/regional wake-up accountability call opener."""
+        lang_hint = self._language_style_hint(language_code)
         resp = self.client.chat.completions_v2(
             model="sarvam-105b-conversations",
             messages=[
                 {
                     "role": "system",
                     "content": (
-                        "You are AkhadaAI calling the user on their phone at 6:30 AM to wake them up for the gym. "
-                        "Write a lively, warm, slightly funny 2-3 sentence spoken opener in natural Hinglish (Roman script) "
+                        "You are AkhadaAI calling the user on their phone to wake them up for the gym. "
+                        f"Write a lively, warm, slightly funny 2-3 sentence spoken opener in {lang_hint} "
                         "that calls them by name, mentions their fitness goal, and asks if they are getting out of bed right now."
                     ),
                 },

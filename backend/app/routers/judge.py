@@ -26,12 +26,19 @@ def get_prism_history(limit: int = 15):
 
 @router.post("", dependencies=[Depends(enforce_rate_limit)])
 def evaluate_excuse(req: JudgeRequest, sarvam: SarvamService = Depends(get_sarvam)):
-    if not req.dilemma.strip():
-        raise HTTPException(status_code=400, detail="Dilemma text is required.")
+    dilemma = req.dilemma.strip()
+    if len(dilemma) < 4:
+        raise HTTPException(status_code=400, detail="Please describe your excuse or dilemma (min 4 characters).")
+    if len(dilemma) > 300:
+        raise HTTPException(status_code=400, detail="Dilemma must be 300 characters or fewer.")
 
-    result = sarvam.judge_excuse(dilemma=req.dilemma.strip(), context=req.context.strip())
+    result = sarvam.judge_excuse(
+        dilemma=dilemma,
+        context=req.context.strip(),
+        language_code=req.language_code,
+    )
     saved = insert_prism_check(
-        dilemma=req.dilemma.strip(),
+        dilemma=dilemma,
         context=req.context.strip(),
         verdict=result["verdict"],
         skip_probability=result["allow_probability"],

@@ -30,6 +30,27 @@ export default function PlanUploader({
     const file = e.target.files?.[0];
     if (!file) return;
     setError("");
+
+    const lower = file.name.toLowerCase();
+    const validExt = [".pdf", ".png", ".jpg", ".jpeg"].some((ext) =>
+      lower.endsWith(ext)
+    );
+    if (!validExt) {
+      setError("Unsupported file type. Upload a PDF, PNG, or JPG plan.");
+      e.target.value = "";
+      return;
+    }
+    if (file.size === 0) {
+      setError("Selected file is empty.");
+      e.target.value = "";
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setError("File exceeds 10 MB limit. Upload a smaller PDF or image.");
+      e.target.value = "";
+      return;
+    }
+
     setBusy(true);
     setTranslatedSummary("");
     try {

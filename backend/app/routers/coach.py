@@ -51,8 +51,11 @@ def get_logs(limit: int = 25):
 
 @router.post("/text-turn", dependencies=[Depends(enforce_rate_limit)])
 def coach_text_turn(req: TextTurnRequest, sarvam: SarvamService = Depends(get_sarvam)):
-    if not req.text.strip():
-        raise HTTPException(status_code=400, detail="Text cannot be empty.")
+    clean_text = req.text.strip()
+    if len(clean_text) < 2:
+        raise HTTPException(status_code=400, detail="Please enter at least 2 characters for your set or meal.")
+    if len(clean_text) > 500:
+        raise HTTPException(status_code=400, detail="Message must be 500 characters or fewer.")
 
     recent = list_workout_logs(limit=5)
     turn = sarvam.run_coach_turn(

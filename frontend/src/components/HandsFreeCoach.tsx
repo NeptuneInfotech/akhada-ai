@@ -16,6 +16,7 @@ import {
   postTextTurn,
   postVoiceTurn,
 } from "@/lib/api";
+import { getLanguagePack } from "@/lib/languages";
 
 interface Props {
   languageCode: string;
@@ -23,28 +24,20 @@ interface Props {
   onNewLog: (log: WorkoutLog) => void;
 }
 
-const QUICK_PROMPTS = [
-  "Bench press 60kg 10 reps done!",
-  "Squats 80kg 3 sets of 8 ho gaye",
-  "150g paneer bhurji aur 2 roti khayi",
-];
-
 export default function HandsFreeCoach({
   languageCode,
   logs,
   onNewLog,
 }: Props) {
+  const langPack = getLanguagePack(languageCode);
+
   const [recording, setRecording] = useState(false);
   const [busy, setBusy] = useState(false);
   const [inputText, setInputText] = useState("");
-  const [transcript, setTranscript] = useState(
-    'Tap the mic & speak: "Bench press 60kg 10 reps done!"'
-  );
-  const [coachReply, setCoachReply] = useState(
-    "Namaste champion! Aaj ka pehla set bol ke log karo — main rest timer aur agla move guide karunga."
-  );
+  const [transcript, setTranscript] = useState<string | null>(null);
+  const [coachReply, setCoachReply] = useState<string | null>(null);
   const [audioB64, setAudioB64] = useState("");
-  const [speaker, setSpeaker] = useState("ratan_hi_sports");
+  const [speaker, setSpeaker] = useState<string | null>(null);
   const [restLeft, setRestLeft] = useState(0);
   const [error, setError] = useState("");
 
@@ -88,6 +81,17 @@ export default function HandsFreeCoach({
       return;
     }
 
+    if (
+      typeof navigator === "undefined" ||
+      !navigator.mediaDevices?.getUserMedia ||
+      typeof MediaRecorder === "undefined"
+    ) {
+      setError(
+        "Voice recording is unavailable in this browser. Type your set below instead!"
+      );
+      return;
+    }
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const rec = new MediaRecorder(stream);
@@ -99,7 +103,9 @@ export default function HandsFreeCoach({
         stream.getTracks().forEach((tr) => tr.stop());
         const blob = new Blob(chunksRef.current, { type: "audio/webm" });
         if (blob.size < 400) {
-          setError("Audio clip was too short. Hold for 1–2 seconds and speak.");
+          setError(
+            "Audio clip was too short. Tap mic and speak for at least 1–2 seconds."
+          );
           return;
         }
         setBusy(true);
@@ -121,14 +127,23 @@ export default function HandsFreeCoach({
       setRecording(true);
     } catch {
       setError(
-        "Microphone access denied or unavailable. Use the quick Hinglish text box below!"
+        "Microphone permission blocked or missing. Allow mic access or type your set below."
       );
     }
   }
 
   async function submitText(textToSend?: string) {
     const clean = (textToSend ?? inputText).trim();
-    if (!clean || busy) return;
+    if (busy) return;
+    if (clean.length < 2) {
+      setError("Please enter at least 2 characters (e.g. Bench press 60kg 10 reps).");
+      return;
+    }
+    if (clean.length > 500) {
+      setError("Message must be 500 characters or fewer.");
+      return;
+    }
+
     setError("");
     setBusy(true);
     try {
@@ -146,19 +161,24 @@ export default function HandsFreeCoach({
     }
   }
 
+  const displayedTranscript =
+    transcript ?? `Tap the mic & speak: "${langPack.quickPrompts[0]}"`;
+  const displayedReply = coachReply ?? langPack.coachGreeting;
+  const displayedSpeaker = speaker ?? langPack.speaker;
+
   return (
-    <section className="heritage-card rounded-2xl p-6 flex flex-col gap-5">
-      <div className="flex items-center justify-between flex-wrap gap-3 pb-3 border-b border-[#C9A24B]/30">
-        <div>
+    <section className="heritage-card rounded-2xl p-5 flex flex-col gap-4">
+      <div className="flex items-start justify-between gap-2 pb-3 border-b border-[#C9A24B]/30">
+        <div className="min-w-0">
           <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#123A4B] bg-[#FBF6EC] border border-[#C9A24B]/50 px-2.5 py-0.5 rounded-full">
             Saaras v4 · Sarvam 105B · Bulbul v4
           </span>
-          <h2 className="font-display text-xl font-bold text-[#1A2A31] mt-1.5">
+          <h2 className="font-display text-lg font-bold text-[#1A2A31] mt-1.5 leading-snug">
             Hands-Free Akhada Coach
           </h2>
         </div>
 
-        <div className="flex items-center gap-2 rounded-full bg-[#123A4B] px-3 py-1 text-white">
+        <div className="shrink-0 whitespace-nowrap flex items-center gap-1.5 rounded-full bg-[#123A4B] px-3 py-1 text-white">
           <Timer className="h-3.5 w-3.5 text-[#E4C877]" />
           <span className="font-mono text-xs font-bold">
             {restLeft > 0 ? `${restLeft}s REST` : "READY"}
@@ -195,10 +215,10 @@ export default function HandsFreeCoach({
             )}
           </button>
         </div>
-        <p className="text-xs text-[#5B6B72] mt-3">
+        <p className="text-xs text-[#5B6B72] text-center mt-3">
           {recording
-            ? "Listening in Hinglish / Indian languages... tap STOP when done"
-            : "Tap mic to log sets, reps, weight, or ask form guidance"}
+            ? `Listening (${langPack.label})... tap STOP when done`
+            : `Tap mic to log sets or ask form advice (${langPack.label})`}
         </p>
       </div>
 
@@ -209,27 +229,27 @@ export default function HandsFreeCoach({
             You Said (Saaras v4 STT)
           </div>
           <p className="text-sm font-medium text-[#1A2A31]">
-            &ldquo;{transcript}&rdquo;
+            &ldquo;{displayedTranscript}&rdquo;
           </p>
         </div>
 
         <div className="rounded-xl bg-white border border-[#C9A24B]/55 p-4 shadow-sm">
-          <div className="flex items-center justify-between mb-1.5">
+          <div className="flex items-center justify-between gap-2 mb-1.5">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#123A4B] text-[#E4C877]">
-              Coach Voice ({speaker})
+              Coach Voice ({displayedSpeaker})
             </span>
             {audioB64 && (
               <button
                 type="button"
                 onClick={() => playBase64Audio(audioB64)}
-                className="inline-flex items-center gap-1 text-xs text-[#C0202E] font-semibold hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs text-[#C0202E] font-semibold hover:underline shrink-0 cursor-pointer"
               >
                 <Volume2 className="h-3.5 w-3.5" /> Play Voice
               </button>
             )}
           </div>
           <p className="text-sm text-[#1A2A31] leading-relaxed font-medium">
-            {coachReply}
+            {displayedReply}
           </p>
         </div>
       </div>
@@ -237,7 +257,7 @@ export default function HandsFreeCoach({
       {/* Quick Presets + Text Fallback */}
       <div className="space-y-2.5">
         <div className="flex flex-wrap gap-1.5">
-          {QUICK_PROMPTS.map((q) => (
+          {langPack.quickPrompts.map((q) => (
             <button
               key={q}
               type="button"
@@ -259,14 +279,21 @@ export default function HandsFreeCoach({
         >
           <input
             value={inputText}
-            onChange={(e) => setInputText(e.target.value)}
-            placeholder="Or type Hinglish set/meal (e.g., Deadlift 100kg 5 reps done)..."
-            className="flex-1 rounded-full bg-[#FBF6EC] border border-[#C9A24B]/45 px-4 py-2.5 text-sm text-[#1A2A31] focus:outline-none focus:border-[#123A4B]"
+            onChange={(e) => {
+              setInputText(e.target.value);
+              if (error) setError("");
+            }}
+            placeholder={langPack.inputPlaceholder}
+            className={`flex-1 min-w-0 rounded-full bg-[#FBF6EC] border px-4 py-2 text-sm text-[#1A2A31] focus:outline-none ${
+              error
+                ? "border-[#C0202E]"
+                : "border-[#C9A24B]/45 focus:border-[#123A4B]"
+            }`}
           />
           <button
             type="submit"
-            disabled={busy || !inputText.trim()}
-            className="rounded-full bg-[#C0202E] hover:bg-[#9E1622] px-5 py-2.5 text-white text-sm font-semibold flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
+            disabled={busy}
+            className="shrink-0 rounded-full bg-[#C0202E] hover:bg-[#9E1622] px-4 py-2 text-white text-sm font-semibold flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
           >
             <Send className="h-4 w-4" /> Log
           </button>
@@ -280,7 +307,7 @@ export default function HandsFreeCoach({
       )}
 
       {/* Auto-Logged Sets Table */}
-      <div className="border-t border-[#C9A24B]/25 pt-4">
+      <div className="border-t border-[#C9A24B]/25 pt-3.5">
         <div className="flex items-center justify-between mb-2.5">
           <h3 className="text-xs font-bold uppercase tracking-wider text-[#123A4B] flex items-center gap-1.5">
             <Dumbbell className="h-3.5 w-3.5 text-[#C0202E]" /> Auto-Logged
@@ -303,7 +330,7 @@ export default function HandsFreeCoach({
                 key={item.id}
                 className="flex items-center justify-between rounded-xl bg-[#FBF6EC] border border-[#C9A24B]/30 px-3.5 py-2 text-xs"
               >
-                <div>
+                <div className="min-w-0 truncate">
                   <span className="font-semibold text-[#1A2A31]">
                     {item.exercise}
                   </span>
@@ -312,7 +339,7 @@ export default function HandsFreeCoach({
                     {item.weight_kg > 0 ? ` @ ${item.weight_kg}kg` : ""}
                   </span>
                 </div>
-                <span className="text-[#C0202E] font-mono font-semibold">
+                <span className="shrink-0 text-[#C0202E] font-mono font-semibold ml-2">
                   {item.calories_est > 0 ? `${item.calories_est} kcal` : "Logged"}
                 </span>
               </div>

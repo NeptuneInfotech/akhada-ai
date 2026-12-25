@@ -25,6 +25,8 @@ async def upload_fitness_plan(
     content = await file.read()
     if not content:
         raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+    if len(content) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="File size exceeds 10 MB limit.")
 
     filename = file.filename or "workout_plan.pdf"
     if not filename.lower().endswith((".pdf", ".png", ".jpg", ".jpeg")):
