@@ -22,7 +22,7 @@ jobs:
       - name: Run pytest
         run: |
           cd backend
-          pytest -v
+          python -m pytest -v
 
   frontend-checks:
     runs-on: ubuntu-latest
