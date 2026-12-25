@@ -60,7 +60,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             <div className="hidden md:flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-white/10 border border-[#C9A24B]/35 text-[#FBF6EC]">
               <span
                 className={`h-2 w-2 rounded-full ${
@@ -68,7 +68,23 @@ export default function HomePage() {
                 }`}
               />
               <ShieldCheck className="h-3.5 w-3.5 text-[#E4C877]" />
-              <span>Sarvam Stack Live</span>
+              <span>Sarvam Stack</span>
+            </div>
+
+            <div className="hidden lg:flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-white/10 border border-[#C9A24B]/35 text-[#FBF6EC]">
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  snapshot.integrations?.spokiva_telephony_configured
+                    ? "bg-[#6FD39C]"
+                    : "bg-[#F2A83B]"
+                }`}
+              />
+              <PhoneCall className="h-3.5 w-3.5 text-[#E4C877]" />
+              <span>
+                {snapshot.integrations?.spokiva_telephony_configured
+                  ? "Spokiva Voice AI Live"
+                  : "Spokiva Ready"}
+              </span>
             </div>
 
             <select
@@ -95,7 +111,7 @@ export default function HomePage() {
               Aaj Ka Sankalp:
             </span>{" "}
             <span className="text-[#5B6B72]">
-              Morning call se wake-up, gym mein hands-free voice logging, aur
+              Spokiva PSTN wake-up call, gym mein hands-free voice logging, aur
               har excuse par Sarvam Prism check.
             </span>
           </div>
@@ -128,10 +144,21 @@ export default function HomePage() {
             <WakeupCallCard
               languageCode={languageCode}
               calls={snapshot.wakeup_calls}
+              spokivaReady={Boolean(
+                snapshot.integrations?.spokiva_telephony_configured
+              )}
               onCallCreated={(call) =>
                 setSnapshot((s) => ({
                   ...s,
                   wakeup_calls: [call, ...s.wakeup_calls],
+                }))
+              }
+              onCallUpdated={(updated) =>
+                setSnapshot((s) => ({
+                  ...s,
+                  wakeup_calls: s.wakeup_calls.map((c) =>
+                    c.id === updated.id ? updated : c
+                  ),
                 }))
               }
             />
@@ -174,10 +201,11 @@ export default function HomePage() {
         </div>
       </main>
 
-      <footer className="border-t border-[#C9A24B]/30 bg-white/60 py-4 text-center text-xs text-[#5B6B72]">
+      <footer className="border-t border-[#C9A24B]/30 bg-white/75 py-4 text-center text-xs text-[#5B6B72]">
         Built by <strong className="text-[#123A4B]">NeptuneInfotech</strong> for
-        Sarvam Year-End Hackathon 2026 · Powered by Saaras v4, Sarvam 105B,
-        Bulbul v4 Flash, Sarvam Prism, Document AI &amp; Mayura
+        Sarvam Year-End Hackathon 2026 · Powered by Sarvam AI (Saaras v4,
+        105B, Bulbul v4, Prism, Document AI, Mayura) +{" "}
+        <strong className="text-[#123A4B]">Spokiva Voice AI</strong>
       </footer>
     </div>
   );

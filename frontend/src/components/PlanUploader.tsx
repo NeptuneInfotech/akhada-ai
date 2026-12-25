@@ -65,7 +65,7 @@ export default function PlanUploader({
   return (
     <section className="heritage-card rounded-2xl p-5 flex flex-col gap-3.5">
       <div className="flex items-center gap-2.5 pb-3 border-b border-[#C9A24B]/25">
-        <div className="h-9 w-9 rounded-xl bg-[#123A4B] border border-[#C9A24B]/50 flex items-center justify-center text-[#E4C877]">
+        <div className="h-9 w-9 rounded-xl bg-[#FBF6EC] border border-[#C9A24B]/55 flex items-center justify-center text-[#123A4B]">
           <FileText className="h-4 w-4" />
         </div>
         <div>

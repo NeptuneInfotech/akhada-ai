@@ -4,7 +4,7 @@
 > **Live App:** **[https://akhada.neptuneinfotech.in](https://akhada.neptuneinfotech.in)** · **API Health:** [akhada.neptuneinfotech.in/health](https://akhada.neptuneinfotech.in/health)
 
 AkhadaAI helps Indian gym-goers stick to their fitness resolutions by turning voice into action:
-1. **Morning Wake-Up & Accountability Call** — Calls you in Hinglish/Indian languages with a custom motivating opener (`Sarvam 105B` + `Bulbul v4 Flash` sports voice, plus optional Spokiva PSTN telephony bridge).
+1. **Morning Wake-Up & Accountability Call (Spokiva + Sarvam)** — Places real outbound PSTN calls via **Spokiva Voice AI** (`api.spokiva.in`) paired with a personalized Hinglish script (`Sarvam 105B`) and instant `Bulbul v4 Flash` voice preview.
 2. **Hands-Free Gym Voice Coach** — Tap & speak mid-workout (*"Bench press 60kg 10 reps done"*); AkhadaAI transcribes Hinglish speech (`Saaras v4`), parses sets/reps/calories (`Sarvam 105B`), speaks back instant coaching + rest cues (`Bulbul v4 Flash`), and starts your rest timer.
 3. **Workout & Diet PDF Scanner** — Upload any trainer PDF or meal chart (`Document AI / sarvam-vision-v1`) to extract exercises, protein, and calorie targets.
 4. **Excuse & Cheat-Meal Judge** — Calibrated probability scoring (`Sarvam Prism /v2/systemone`) tells you whether an excuse is legit recovery or pure procrastination.
@@ -12,9 +12,9 @@ AkhadaAI helps Indian gym-goers stick to their fitness resolutions by turning vo
 
 ---
 
-## Sarvam AI Products Used
+## Sarvam AI + Spokiva Stack
 
-| Product | Model ID | Usage in AkhadaAI |
+| Component | Model / Service | Usage in AkhadaAI |
 |---|---|---|
 | **Saaras v4** | `saaras:v4` (`codemix` + `keyterms`) | Hinglish & Indian-language speech-to-text for gym logging (`POST /speech-to-text`) |
 | **Sarvam 105B** | `sarvam-105b-conversations` & `sarvam-105b` | Structured workout JSON extraction, coaching replies, & wake-up scripts (`POST /v2/chat/completions`) |
@@ -22,6 +22,7 @@ AkhadaAI helps Indian gym-goers stick to their fitness resolutions by turning vo
 | **Sarvam Prism** | `sarvam-prism` | Calibrated `noul` / `score` / `choice` Decisions API for excuse judging (`POST /v2/systemone`) |
 | **Document AI** | `sarvam-vision-v1` | Asynchronous PDF/image parsing for gym routines & diet charts (`POST /doc-ai/v1/job/parse`) |
 | **Mayura** | `mayura:v1` | Colloquial translation of workout summaries (`POST /translate`) |
+| **Spokiva Voice AI** | `api.spokiva.in` (`X-Spokiva-API-Key`) | Outbound PSTN wake-up accountability calls (`POST /integrations/akhada/dispatch-call`) & live call status polling |
 
 ---
 
@@ -43,7 +44,7 @@ flowchart LR
     API --> DOC[Document AI sarvam-vision-v1]
     API --> TR[Mayura Translate]
     API --> DB[(SQLite)]
-    API -.-> TEL[Optional Spokiva Telephony Bridge]
+    API --> SPK[Spokiva Voice AI PSTN Calls]
 ```
 
 ---

@@ -184,6 +184,51 @@ def list_wakeup_calls(limit: int = 15, db_path: str | None = None) -> list[dict[
         return [dict(r) for r in rows]
 
 
+def count_spokiva_calls_today(db_path: str | None = None) -> int:
+    today_prefix = datetime.now(timezone.utc).date().isoformat()
+    with get_conn(db_path) as conn:
+        row = conn.execute(
+            """
+            SELECT COUNT(*) AS cnt FROM wakeup_calls
+            WHERE dispatch_mode = 'spokiva_telephony'
+              AND created_at LIKE ?
+            """,
+            (f"{today_prefix}%",),
+        ).fetchone()
+        return int(row["cnt"] if row else 0)
+
+
+def update_wakeup_call_status(
+    call_id: int,
+    *,
+    status: str,
+    external_call_id: str | None = None,
+    db_path: str | None = None,
+) -> dict[str, Any] | None:
+    with get_conn(db_path) as conn:
+        if external_call_id is not None:
+            conn.execute(
+                "UPDATE wakeup_calls SET status = ?, external_call_id = ? WHERE id = ?",
+                (status, external_call_id, call_id),
+            )
+        else:
+            conn.execute("UPDATE wakeup_calls SET status = ? WHERE id = ?", (status, call_id))
+        row = conn.execute("SELECT * FROM wakeup_calls WHERE id = ?", (call_id,)).fetchone()
+        return dict(row) if row else None
+
+
+def get_wakeup_call_by_external_id(
+    external_call_id: str,
+    db_path: str | None = None,
+) -> dict[str, Any] | None:
+    with get_conn(db_path) as conn:
+        row = conn.execute(
+            "SELECT * FROM wakeup_calls WHERE external_call_id = ? ORDER BY id DESC LIMIT 1",
+            (external_call_id,),
+        ).fetchone()
+        return dict(row) if row else None
+
+
 def insert_prism_check(
     *,
     dilemma: str,

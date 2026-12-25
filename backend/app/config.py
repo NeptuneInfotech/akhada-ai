@@ -10,7 +10,9 @@ LOCAL_ENV = Path(__file__).resolve().parents[1] / ".env"
 class Settings(BaseSettings):
     sarvam_api_key: str = ""
     spokiva_dispatch_url: str = ""
+    spokiva_status_base_url: str = ""
     spokiva_api_key: str = ""
+    spokiva_pstn_daily_max: int = 8
     database_path: str = str(Path(__file__).resolve().parents[1] / "akhada_ai.db")
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000,http://localhost:3015,http://127.0.0.1:3015"
     rate_limit_enabled: bool = True

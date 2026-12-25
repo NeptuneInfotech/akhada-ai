@@ -3,7 +3,14 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
-from app.db import init_db, list_fitness_plans, list_prism_checks, list_wakeup_calls, list_workout_logs
+from app.db import (
+    count_spokiva_calls_today,
+    init_db,
+    list_fitness_plans,
+    list_prism_checks,
+    list_wakeup_calls,
+    list_workout_logs,
+)
 from app.routers import coach, judge, plans, wakeup
 
 
@@ -15,8 +22,8 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="AkhadaAI API",
-    description="Voice-First Hinglish AI Gym & Accountability Coach powered by Sarvam AI",
-    version="0.1.0",
+    description="Voice-First Hinglish AI Gym & Accountability Coach powered by Sarvam AI & Spokiva Voice AI",
+    version="0.2.0",
     lifespan=lifespan,
 )
 
@@ -38,11 +45,14 @@ app.include_router(wakeup.router)
 @app.get("/health")
 def health():
     s = get_settings()
+    spokiva_ready = bool(s.spokiva_dispatch_url and s.spokiva_api_key)
     return {
         "status": "ok",
         "service": "akhada-ai",
         "sarvam_configured": bool(s.sarvam_api_key),
-        "spokiva_telephony_configured": bool(s.spokiva_dispatch_url and s.spokiva_api_key),
+        "spokiva_telephony_configured": spokiva_ready,
+        "spokiva_pstn_daily_max": s.spokiva_pstn_daily_max,
+        "spokiva_pstn_used_today": count_spokiva_calls_today() if spokiva_ready else 0,
         "sarvam_products": [
             "Saaras v4 (saaras:v4)",
             "Sarvam 105B (sarvam-105b / sarvam-105b-conversations)",
@@ -56,12 +66,20 @@ def health():
 
 @app.get("/api/dashboard")
 def dashboard_snapshot():
+    s = get_settings()
     logs = list_workout_logs(limit=20)
+    spokiva_ready = bool(s.spokiva_dispatch_url and s.spokiva_api_key)
     return {
         "workout_logs": logs,
         "plans": list_fitness_plans(limit=5),
         "wakeup_calls": list_wakeup_calls(limit=5),
         "prism_checks": list_prism_checks(limit=5),
+        "integrations": {
+            "sarvam_configured": bool(s.sarvam_api_key),
+            "spokiva_telephony_configured": spokiva_ready,
+            "spokiva_pstn_used_today": count_spokiva_calls_today() if spokiva_ready else 0,
+            "spokiva_pstn_daily_max": s.spokiva_pstn_daily_max,
+        },
         "totals": {
             "total_sets": sum(int(x.get("sets") or 0) for x in logs),
             "total_calories_est": sum(int(x.get("calories_est") or 0) for x in logs),

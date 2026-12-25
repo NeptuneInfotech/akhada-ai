@@ -42,6 +42,7 @@ export interface WakeupCall {
   status: string;
   dispatch_mode: string;
   script_text: string;
+  external_call_id?: string | null;
   created_at: string;
 }
 
@@ -66,6 +67,12 @@ export interface DashboardSnapshot {
   plans: FitnessPlan[];
   wakeup_calls: WakeupCall[];
   prism_checks: PrismCheck[];
+  integrations?: {
+    sarvam_configured: boolean;
+    spokiva_telephony_configured: boolean;
+    spokiva_pstn_used_today: number;
+    spokiva_pstn_daily_max: number;
+  };
   totals: {
     total_sets: number;
     total_calories_est: number;
@@ -114,6 +121,7 @@ export async function postWakeupCall(payload: {
   scheduled_time: string;
   goal: string;
   language_code: string;
+  use_pstn?: boolean;
 }) {
   const res = await fetch(`${API_BASE}/api/wakeup/trigger`, {
     method: "POST",
@@ -124,6 +132,14 @@ export async function postWakeupCall(payload: {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.detail || "Wake-up call failed");
   }
+  return res.json();
+}
+
+export async function fetchSpokivaCallStatus(spokivaCallId: string) {
+  const res = await fetch(`${API_BASE}/api/wakeup/status/${spokivaCallId}`, {
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error("Could not refresh Spokiva call status");
   return res.json();
 }
 

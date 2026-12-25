@@ -158,8 +158,8 @@ export default function HandsFreeCoach({
           </h2>
         </div>
 
-        <div className="flex items-center gap-2 rounded-full bg-[#123A4B] border border-[#C9A24B] px-3.5 py-1.5 text-white">
-          <Timer className="h-4 w-4 text-[#E4C877]" />
+        <div className="flex items-center gap-2 rounded-full bg-[#123A4B] px-3 py-1 text-white">
+          <Timer className="h-3.5 w-3.5 text-[#E4C877]" />
           <span className="font-mono text-xs font-bold">
             {restLeft > 0 ? `${restLeft}s REST` : "READY"}
           </span>
@@ -170,16 +170,16 @@ export default function HandsFreeCoach({
       <div className="flex flex-col items-center justify-center py-2">
         <div className="relative flex items-center justify-center">
           {(recording || busy) && (
-            <span className="absolute h-32 w-32 rounded-full bg-[#C0202E]/25 pulse-ring" />
+            <span className="absolute h-32 w-32 rounded-full bg-[#C0202E]/20 pulse-ring" />
           )}
           <button
             type="button"
             disabled={busy}
             onClick={toggleMic}
-            className={`relative z-10 h-28 w-28 rounded-full flex flex-col items-center justify-center gap-1.5 font-bold text-xs tracking-wide border-4 transition shadow-lg cursor-pointer ${
+            className={`relative z-10 h-28 w-28 rounded-full flex flex-col items-center justify-center gap-1.5 font-bold text-xs tracking-wide transition shadow-md cursor-pointer ${
               recording
-                ? "bg-[#C0202E] border-[#F2A83B] text-white scale-105"
-                : "bg-gradient-to-br from-[#123A4B] to-[#0C2C3A] border-[#C9A24B] text-[#E4C877] hover:scale-105"
+                ? "bg-[#9E1622] border-4 border-[#F2A83B] text-white scale-105"
+                : "bg-gradient-to-br from-[#C0202E] to-[#9E1622] border-4 border-[#E4C877] text-white hover:scale-105 shadow-[#C0202E]/25"
             } disabled:opacity-60`}
           >
             {recording ? (
@@ -189,7 +189,7 @@ export default function HandsFreeCoach({
               </>
             ) : (
               <>
-                <Mic className="h-8 w-8 text-[#F2A83B]" />
+                <Mic className="h-8 w-8 text-[#FBF6EC]" />
                 <span>{busy ? "THINKING..." : "TAP & SPEAK"}</span>
               </>
             )}
@@ -213,22 +213,24 @@ export default function HandsFreeCoach({
           </p>
         </div>
 
-        <div className="rounded-xl bg-[#123A4B] border border-[#C9A24B] p-4 text-white">
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-[11px] uppercase tracking-wider text-[#E4C877] font-semibold">
+        <div className="rounded-xl bg-white border border-[#C9A24B]/55 p-4 shadow-sm">
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#123A4B] text-[#E4C877]">
               Coach Voice ({speaker})
             </span>
             {audioB64 && (
               <button
                 type="button"
                 onClick={() => playBase64Audio(audioB64)}
-                className="inline-flex items-center gap-1 text-xs text-[#F2A83B] font-semibold hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs text-[#C0202E] font-semibold hover:underline cursor-pointer"
               >
                 <Volume2 className="h-3.5 w-3.5" /> Play Voice
               </button>
             )}
           </div>
-          <p className="text-sm text-[#FBF6EC] leading-relaxed">{coachReply}</p>
+          <p className="text-sm text-[#1A2A31] leading-relaxed font-medium">
+            {coachReply}
+          </p>
         </div>
       </div>
 

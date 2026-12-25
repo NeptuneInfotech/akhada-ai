@@ -135,3 +135,71 @@ def test_credit_guard_rate_limit(tmp_path):
     assert blocked.status_code == 429
     os.environ["RATE_LIMIT_PER_HOUR"] = "30"
     get_settings.cache_clear()
+
+
+def test_spokiva_dispatch_and_demo_phone_guard(tmp_path, monkeypatch):
+    client = _client(tmp_path)
+    os.environ["SPOKIVA_DISPATCH_URL"] = "https://api.spokiva.in/api/v1/integrations/akhada/dispatch-call"
+    os.environ["SPOKIVA_API_KEY"] = "spk_live_test_123"
+    get_settings.cache_clear()
+
+    # Demo placeholder number must safely fall back to browser voice simulation
+    demo = client.post(
+        "/api/wakeup/trigger",
+        json={
+            "user_name": "Jayesh",
+            "phone_number": "+91 98765-43210",
+            "scheduled_time": "06:30",
+            "goal": "Leg Day",
+            "use_pstn": True,
+        },
+    )
+    assert demo.status_code == 200
+    assert demo.json()["call"]["dispatch_mode"] == "browser_voice_simulation"
+
+    class _FakeResp:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {
+                "success": True,
+                "status": "queued",
+                "spokiva_call_id": "akh_mock_call_99",
+                "message": "Queued on Spokiva",
+            }
+
+    class _FakeHttpxClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc, tb):
+            return False
+
+        def post(self, url, json=None, headers=None):
+            assert url.endswith("/integrations/akhada/dispatch-call")
+            assert headers["X-Spokiva-API-Key"] == "spk_live_test_123"
+            return _FakeResp()
+
+    monkeypatch.setattr("app.services.wakeup_bridge.httpx.Client", _FakeHttpxClient)
+
+    live = client.post(
+        "/api/wakeup/trigger",
+        json={
+            "user_name": "Jayesh",
+            "phone_number": "+919900112233",
+            "scheduled_time": "06:30",
+            "goal": "Leg Day",
+            "use_pstn": True,
+        },
+    )
+    assert live.status_code == 200
+    assert live.json()["call"]["dispatch_mode"] == "spokiva_telephony"
+    assert live.json()["call"]["external_call_id"] == "akh_mock_call_99"
+    os.environ.pop("SPOKIVA_DISPATCH_URL", None)
+    os.environ.pop("SPOKIVA_API_KEY", None)
+    get_settings.cache_clear()
+
