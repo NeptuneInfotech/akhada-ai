@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from app.db import insert_wakeup_call, list_wakeup_calls
+from app.rate_limit import enforce_rate_limit
 from app.services.sarvam_client import SarvamService
 from app.services.wakeup_bridge import dispatch_outbound_wakeup_call
 
@@ -25,7 +26,7 @@ def get_wakeup_calls(limit: int = 15):
     return {"calls": list_wakeup_calls(limit=limit)}
 
 
-@router.post("/trigger")
+@router.post("/trigger", dependencies=[Depends(enforce_rate_limit)])
 def trigger_wakeup_call(req: WakeupRequest, sarvam: SarvamService = Depends(get_sarvam)):
     if not req.user_name.strip():
         raise HTTPException(status_code=400, detail="User name is required.")

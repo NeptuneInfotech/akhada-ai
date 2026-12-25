@@ -1,0 +1,87 @@
+name: Deploy AkhadaAI (Zero Server Build Load)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: akhada-ai-prod
+  cancel-in-progress: false
+
+jobs:
+  build-frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend deps
+        run: |
+          cd frontend
+          npm ci --no-audit --no-fund
+
+      - name: Build Next.js standalone on runner (NOT on prod server)
+        run: |
+          cd frontend
+          npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+          NEXT_PUBLIC_API_URL: ""
+
+      - name: Package standalone artifact
+        run: |
+          cd frontend
+          mkdir -p deploy/.next/static
+          cp -r .next/standalone/* deploy/
+          cp -r .next/standalone/.next/. deploy/.next/
+          cp -r .next/static/* deploy/.next/static/
+          cp -r public deploy/public
+          tar -czf ../akhada-frontend.tar.gz -C deploy .
+
+      - name: Upload frontend artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: akhada-frontend
+          path: akhada-frontend.tar.gz
+          retention-days: 3
+
+  deploy:
+    needs: build-frontend
+    if: ${{ vars.ENABLE_AUTO_DEPLOY == 'true' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download frontend artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: akhada-frontend
+          path: .
+
+      - name: Copy standalone tarball to server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: ${{ secrets.SSH_PORT || 22 }}
+          source: "akhada-frontend.tar.gz"
+          target: "/tmp/"
+
+      - name: Deploy backend + prebuilt frontend
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: ${{ secrets.SSH_PORT || 22 }}
+          timeout: 5m
+          script: |
+            set -e
+            cd ${{ secrets.DEPLOY_PATH || '/var/www/akhada-ai' }}
+            git pull origin main
+            ./deploy.sh

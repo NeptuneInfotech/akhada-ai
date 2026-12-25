@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
 
 from app.db import insert_workout_log, list_fitness_plans, list_workout_logs
+from app.rate_limit import enforce_rate_limit
 from app.services.sarvam_client import SarvamService
 
 router = APIRouter(prefix="/api/coach", tags=["Voice Coach"])
@@ -48,7 +49,7 @@ def get_logs(limit: int = 25):
     }
 
 
-@router.post("/text-turn")
+@router.post("/text-turn", dependencies=[Depends(enforce_rate_limit)])
 def coach_text_turn(req: TextTurnRequest, sarvam: SarvamService = Depends(get_sarvam)):
     if not req.text.strip():
         raise HTTPException(status_code=400, detail="Text cannot be empty.")
@@ -92,7 +93,7 @@ def coach_text_turn(req: TextTurnRequest, sarvam: SarvamService = Depends(get_sa
     }
 
 
-@router.post("/voice-turn")
+@router.post("/voice-turn", dependencies=[Depends(enforce_rate_limit)])
 async def coach_voice_turn(
     audio: UploadFile = File(...),
     language_code: str = Form("hi-IN"),
@@ -148,7 +149,7 @@ async def coach_voice_turn(
     }
 
 
-@router.post("/translate")
+@router.post("/translate", dependencies=[Depends(enforce_rate_limit)])
 def translate_coach_text(req: TranslateRequest, sarvam: SarvamService = Depends(get_sarvam)):
     if not req.text.strip():
         raise HTTPException(status_code=400, detail="Text cannot be empty.")

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Dumbbell, Cpu } from "lucide-react";
+import { Dumbbell, ShieldCheck, Flame, PhoneCall } from "lucide-react";
 import { DashboardSnapshot, fetchDashboard } from "@/lib/api";
 import WakeupCallCard from "@/components/WakeupCallCard";
 import HandsFreeCoach from "@/components/HandsFreeCoach";
@@ -38,44 +38,44 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      {/* Sticky Top Header */}
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#121433]/85 backdrop-blur-md">
+      {/* Deep Royal Teal Heritage Header */}
+      <header className="sticky top-0 z-30 border-b border-[#C9A24B]/40 bg-gradient-to-r from-[#0C2C3A] via-[#123A4B] to-[#0C2C3A] text-white shadow-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#E96C2F] to-[#FFB053] flex items-center justify-center text-[#131313] shadow-lg">
-              <Dumbbell className="h-5 w-5 stroke-[2.5]" />
+            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#E4C877] to-[#C9A24B] flex items-center justify-center text-[#0C2C3A] shadow">
+              <Dumbbell className="h-5 w-5 stroke-[2.4]" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="font-bold text-lg tracking-tight text-white">
+              <div className="flex items-center gap-2.5">
+                <h1 className="font-display font-bold text-xl tracking-tight text-[#E4C877]">
                   AkhadaAI
                 </h1>
-                <span className="hidden sm:inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#E96C2F]/20 text-[#FFB053] border border-[#E96C2F]/40">
-                  Resolution 02: Hit the Gym
+                <span className="hidden sm:inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white/10 text-[#F2A83B] border border-[#C9A24B]/40">
+                  Resolution 02 · Hit the Gym
                 </span>
               </div>
-              <p className="text-xs text-[#A6A9C8] hidden sm:block">
-                Voice-First Hinglish AI Gym & Accountability Coach
+              <p className="text-xs text-[#D3E1E7] hidden sm:block">
+                Voice-First Hinglish AI Gym &amp; Accountability Coach
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="hidden md:flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-[#D5DAFF]">
+            <div className="hidden md:flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-white/10 border border-[#C9A24B]/35 text-[#FBF6EC]">
               <span
                 className={`h-2 w-2 rounded-full ${
-                  backendUp ? "bg-[#6FD39C]" : "bg-red-400"
+                  backendUp ? "bg-[#6FD39C]" : "bg-[#C0202E]"
                 }`}
               />
-              <Cpu className="h-3.5 w-3.5 text-[#8196F8]" />
-              <span>5 Sarvam APIs Live</span>
+              <ShieldCheck className="h-3.5 w-3.5 text-[#E4C877]" />
+              <span>Sarvam Stack Live</span>
             </div>
 
             <select
               value={languageCode}
               onChange={(e) => setLanguageCode(e.target.value)}
               aria-label="Select coaching language"
-              className="rounded-xl bg-[#0D0F24] border border-white/15 px-3 py-1.5 text-xs font-medium text-white focus:outline-none focus:border-[#FFB053]"
+              className="rounded-full bg-[#0C2C3A] border border-[#C9A24B]/60 px-3.5 py-1.5 text-xs font-medium text-[#FBF6EC] focus:outline-none focus:border-[#E4C877]"
             >
               {LANGUAGES.map((l) => (
                 <option key={l.code} value={l.code}>
@@ -87,8 +87,41 @@ export default function HomePage() {
         </div>
       </header>
 
+      {/* Compact Editorial Strip */}
+      <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-5">
+        <div className="heritage-card rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="text-xs sm:text-sm text-[#1A2A31]">
+            <span className="font-display font-bold text-[#123A4B]">
+              Aaj Ka Sankalp:
+            </span>{" "}
+            <span className="text-[#5B6B72]">
+              Morning call se wake-up, gym mein hands-free voice logging, aur
+              har excuse par Sarvam Prism check.
+            </span>
+          </div>
+          <div className="flex items-center gap-4 text-xs font-semibold">
+            <span className="inline-flex items-center gap-1 text-[#123A4B]">
+              <Dumbbell className="h-3.5 w-3.5 text-[#C0202E]" />
+              {snapshot.workout_logs.length} Sets Logged
+            </span>
+            <span className="inline-flex items-center gap-1 text-[#123A4B]">
+              <Flame className="h-3.5 w-3.5 text-[#F2A83B]" />
+              {snapshot.workout_logs.reduce(
+                (acc, x) => acc + (x.calories_est || 0),
+                0
+              )}{" "}
+              kcal
+            </span>
+            <span className="inline-flex items-center gap-1 text-[#123A4B]">
+              <PhoneCall className="h-3.5 w-3.5 text-[#1E7B4C]" />
+              {snapshot.wakeup_calls.length} Calls
+            </span>
+          </div>
+        </div>
+      </div>
+
       {/* Main 3-Column Dashboard Grid */}
-      <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1">
+      <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 flex-1">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Left: Morning Wake-Up Call */}
           <div className="lg:col-span-3">
@@ -141,10 +174,10 @@ export default function HomePage() {
         </div>
       </main>
 
-      <footer className="border-t border-white/10 py-4 text-center text-xs text-[#A6A9C8]">
-        Built by NeptuneInfotech for Sarvam Year-End Hackathon 2026 · Powered by
-        Saaras v4, Sarvam 105B, Bulbul v4 Flash, Sarvam Prism, Document AI &amp;
-        Mayura
+      <footer className="border-t border-[#C9A24B]/30 bg-white/60 py-4 text-center text-xs text-[#5B6B72]">
+        Built by <strong className="text-[#123A4B]">NeptuneInfotech</strong> for
+        Sarvam Year-End Hackathon 2026 · Powered by Saaras v4, Sarvam 105B,
+        Bulbul v4 Flash, Sarvam Prism, Document AI &amp; Mayura
       </footer>
     </div>
   );

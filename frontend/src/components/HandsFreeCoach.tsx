@@ -9,7 +9,6 @@ import {
   Volume2,
   Dumbbell,
   Flame,
-  Sparkles,
 } from "lucide-react";
 import {
   WorkoutLog,
@@ -148,39 +147,39 @@ export default function HandsFreeCoach({
   }
 
   return (
-    <section className="rounded-2xl border border-[#8196F8]/30 bg-gradient-to-b from-[#1A1D45] to-[#12142E] p-6 shadow-2xl flex flex-col gap-5">
-      <div className="flex items-center justify-between flex-wrap gap-2">
+    <section className="heritage-card rounded-2xl p-6 flex flex-col gap-5">
+      <div className="flex items-center justify-between flex-wrap gap-3 pb-3 border-b border-[#C9A24B]/30">
         <div>
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#FFB053] bg-[#FFB053]/10 border border-[#FFB053]/30 px-2.5 py-0.5 rounded-full">
-            <Sparkles className="h-3 w-3" /> Saaras v4 + Sarvam 105B + Bulbul v4
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#123A4B] bg-[#FBF6EC] border border-[#C9A24B]/50 px-2.5 py-0.5 rounded-full">
+            Saaras v4 · Sarvam 105B · Bulbul v4
           </span>
-          <h2 className="text-xl font-bold text-white mt-1.5">
-            Hands-Free Gym Voice Coach
+          <h2 className="font-display text-xl font-bold text-[#1A2A31] mt-1.5">
+            Hands-Free Akhada Coach
           </h2>
         </div>
 
-        <div className="flex items-center gap-2 rounded-xl bg-[#0B0D20] border border-white/10 px-3.5 py-2">
-          <Timer className="h-4 w-4 text-[#FFB053]" />
-          <span className="font-mono text-sm font-bold text-white">
-            {restLeft > 0 ? `${restLeft}s Rest` : "Ready"}
+        <div className="flex items-center gap-2 rounded-full bg-[#123A4B] border border-[#C9A24B] px-3.5 py-1.5 text-white">
+          <Timer className="h-4 w-4 text-[#E4C877]" />
+          <span className="font-mono text-xs font-bold">
+            {restLeft > 0 ? `${restLeft}s REST` : "READY"}
           </span>
         </div>
       </div>
 
       {/* Central Tap & Speak Mic Button */}
-      <div className="flex flex-col items-center justify-center py-3">
+      <div className="flex flex-col items-center justify-center py-2">
         <div className="relative flex items-center justify-center">
           {(recording || busy) && (
-            <span className="absolute h-32 w-32 rounded-full bg-[#E96C2F]/35 pulse-ring" />
+            <span className="absolute h-32 w-32 rounded-full bg-[#C0202E]/25 pulse-ring" />
           )}
           <button
             type="button"
             disabled={busy}
             onClick={toggleMic}
-            className={`relative z-10 h-28 w-28 rounded-full flex flex-col items-center justify-center gap-1.5 font-bold text-xs tracking-wide border-4 transition shadow-2xl cursor-pointer ${
+            className={`relative z-10 h-28 w-28 rounded-full flex flex-col items-center justify-center gap-1.5 font-bold text-xs tracking-wide border-4 transition shadow-lg cursor-pointer ${
               recording
-                ? "bg-red-500 border-red-300 text-white scale-105"
-                : "bg-gradient-to-br from-[#E96C2F] to-[#FFB053] border-[#FFD27A]/60 text-[#131313] hover:scale-105"
+                ? "bg-[#C0202E] border-[#F2A83B] text-white scale-105"
+                : "bg-gradient-to-br from-[#123A4B] to-[#0C2C3A] border-[#C9A24B] text-[#E4C877] hover:scale-105"
             } disabled:opacity-60`}
           >
             {recording ? (
@@ -190,49 +189,51 @@ export default function HandsFreeCoach({
               </>
             ) : (
               <>
-                <Mic className="h-8 w-8" />
+                <Mic className="h-8 w-8 text-[#F2A83B]" />
                 <span>{busy ? "THINKING..." : "TAP & SPEAK"}</span>
               </>
             )}
           </button>
         </div>
-        <p className="text-xs text-[#A6A9C8] mt-3">
+        <p className="text-xs text-[#5B6B72] mt-3">
           {recording
             ? "Listening in Hinglish / Indian languages... tap STOP when done"
-            : "Tap mic & log your set, weight, reps, or ask form advice"}
+            : "Tap mic to log sets, reps, weight, or ask form guidance"}
         </p>
       </div>
 
       {/* Transcript & Coach Reply Bubbles */}
       <div className="space-y-3">
-        <div className="rounded-xl bg-[#0D0F24] border border-white/10 p-3.5">
-          <div className="text-[11px] uppercase tracking-wider text-[#8196F8] font-semibold mb-1">
-            Live Hinglish Transcript (Saaras v4)
+        <div className="rounded-xl bg-[#FBF6EC] border border-[#C9A24B]/35 p-3.5">
+          <div className="text-[11px] uppercase tracking-wider text-[#5B6B72] font-semibold mb-1">
+            You Said (Saaras v4 STT)
           </div>
-          <p className="text-sm text-white">&ldquo;{transcript}&rdquo;</p>
+          <p className="text-sm font-medium text-[#1A2A31]">
+            &ldquo;{transcript}&rdquo;
+          </p>
         </div>
 
-        <div className="rounded-xl bg-[#1F2358]/70 border border-[#FFB053]/30 p-3.5">
+        <div className="rounded-xl bg-[#123A4B] border border-[#C9A24B] p-4 text-white">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[11px] uppercase tracking-wider text-[#FFB053] font-semibold">
-              Akhada Coach ({speaker})
+            <span className="text-[11px] uppercase tracking-wider text-[#E4C877] font-semibold">
+              Coach Voice ({speaker})
             </span>
             {audioB64 && (
               <button
                 type="button"
                 onClick={() => playBase64Audio(audioB64)}
-                className="inline-flex items-center gap-1 text-xs text-[#FFB053] hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs text-[#F2A83B] font-semibold hover:underline cursor-pointer"
               >
                 <Volume2 className="h-3.5 w-3.5" /> Play Voice
               </button>
             )}
           </div>
-          <p className="text-sm text-[#FBFAFA] leading-relaxed">{coachReply}</p>
+          <p className="text-sm text-[#FBF6EC] leading-relaxed">{coachReply}</p>
         </div>
       </div>
 
       {/* Quick Presets + Text Fallback */}
-      <div className="space-y-2">
+      <div className="space-y-2.5">
         <div className="flex flex-wrap gap-1.5">
           {QUICK_PROMPTS.map((q) => (
             <button
@@ -240,9 +241,9 @@ export default function HandsFreeCoach({
               type="button"
               disabled={busy}
               onClick={() => submitText(q)}
-              className="text-xs px-2.5 py-1 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-[#D5DAFF] transition cursor-pointer"
+              className="text-xs px-3 py-1 rounded-full bg-[#FBF6EC] hover:bg-[#F3E9D2] border border-[#C9A24B]/40 text-[#123A4B] font-medium transition cursor-pointer"
             >
-              ⚡ {q}
+              {q}
             </button>
           ))}
         </div>
@@ -258,12 +259,12 @@ export default function HandsFreeCoach({
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
             placeholder="Or type Hinglish set/meal (e.g., Deadlift 100kg 5 reps done)..."
-            className="flex-1 rounded-xl bg-[#0D0F24] border border-white/12 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#FFB053]"
+            className="flex-1 rounded-full bg-[#FBF6EC] border border-[#C9A24B]/45 px-4 py-2.5 text-sm text-[#1A2A31] focus:outline-none focus:border-[#123A4B]"
           />
           <button
             type="submit"
             disabled={busy || !inputText.trim()}
-            className="rounded-xl bg-[#3133A3] hover:bg-[#3f42c4] px-4 py-2.5 text-white text-sm font-semibold flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
+            className="rounded-full bg-[#C0202E] hover:bg-[#9E1622] px-5 py-2.5 text-white text-sm font-semibold flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
           >
             <Send className="h-4 w-4" /> Log
           </button>
@@ -271,45 +272,45 @@ export default function HandsFreeCoach({
       </div>
 
       {error && (
-        <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
+        <p className="text-xs text-[#C0202E] bg-[#C0202E]/10 border border-[#C0202E]/25 rounded-lg px-3 py-2">
           {error}
         </p>
       )}
 
       {/* Auto-Logged Sets Table */}
-      <div className="border-t border-white/10 pt-4">
+      <div className="border-t border-[#C9A24B]/25 pt-4">
         <div className="flex items-center justify-between mb-2.5">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#A6A9C8] flex items-center gap-1.5">
-            <Dumbbell className="h-3.5 w-3.5 text-[#E96C2F]" /> Auto-Logged
+          <h3 className="text-xs font-bold uppercase tracking-wider text-[#123A4B] flex items-center gap-1.5">
+            <Dumbbell className="h-3.5 w-3.5 text-[#C0202E]" /> Auto-Logged
             Today ({logs.length})
           </h3>
-          <span className="text-xs text-[#6FD39C] flex items-center gap-1">
-            <Flame className="h-3.5 w-3.5" />
+          <span className="text-xs font-semibold text-[#1E7B4C] flex items-center gap-1">
+            <Flame className="h-3.5 w-3.5 text-[#F2A83B]" />
             {logs.reduce((acc, x) => acc + (x.calories_est || 0), 0)} kcal
           </span>
         </div>
 
         {logs.length === 0 ? (
-          <p className="text-xs text-[#A6A9C8]">
-            No sets logged yet — tap a quick preset or speak into the mic!
+          <p className="text-xs text-[#5B6B72]">
+            No sets logged yet — tap a quick chip or speak into the mic!
           </p>
         ) : (
           <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
             {logs.slice(0, 6).map((item) => (
               <div
                 key={item.id}
-                className="flex items-center justify-between rounded-lg bg-[#0D0F24]/90 border border-white/8 px-3 py-2 text-xs"
+                className="flex items-center justify-between rounded-xl bg-[#FBF6EC] border border-[#C9A24B]/30 px-3.5 py-2 text-xs"
               >
                 <div>
-                  <span className="font-semibold text-white">
+                  <span className="font-semibold text-[#1A2A31]">
                     {item.exercise}
                   </span>
-                  <span className="text-[#A6A9C8] ml-2">
+                  <span className="text-[#5B6B72] ml-2">
                     {item.sets}×{item.reps}
                     {item.weight_kg > 0 ? ` @ ${item.weight_kg}kg` : ""}
                   </span>
                 </div>
-                <span className="text-[#FFB053] font-mono">
+                <span className="text-[#C0202E] font-mono font-semibold">
                   {item.calories_est > 0 ? `${item.calories_est} kcal` : "Logged"}
                 </span>
               </div>

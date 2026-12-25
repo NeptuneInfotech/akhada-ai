@@ -12,7 +12,10 @@ class Settings(BaseSettings):
     spokiva_dispatch_url: str = ""
     spokiva_api_key: str = ""
     database_path: str = str(Path(__file__).resolve().parents[1] / "akhada_ai.db")
-    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
+    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000,http://localhost:3015,http://127.0.0.1:3015"
+    rate_limit_enabled: bool = True
+    rate_limit_per_hour: int = 30
+    daily_max_ai_calls: int = 300
 
     model_config = SettingsConfigDict(
         env_file=[str(ROOT_ENV), str(LOCAL_ENV)],

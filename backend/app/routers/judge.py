@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from app.db import insert_prism_check, list_prism_checks
+from app.rate_limit import enforce_rate_limit
 from app.services.sarvam_client import SarvamService
 
 router = APIRouter(prefix="/api/judge", tags=["Sarvam Prism Judge"])
@@ -23,7 +24,7 @@ def get_prism_history(limit: int = 15):
     return {"checks": list_prism_checks(limit=limit)}
 
 
-@router.post("")
+@router.post("", dependencies=[Depends(enforce_rate_limit)])
 def evaluate_excuse(req: JudgeRequest, sarvam: SarvamService = Depends(get_sarvam)):
     if not req.dilemma.strip():
         raise HTTPException(status_code=400, detail="Dilemma text is required.")

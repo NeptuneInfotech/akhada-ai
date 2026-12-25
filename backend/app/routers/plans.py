@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
 from app.db import insert_fitness_plan, list_fitness_plans
+from app.rate_limit import enforce_rate_limit
 from app.services.sarvam_client import SarvamService
 
 router = APIRouter(prefix="/api/plans", tags=["Document AI Plans"])
@@ -15,7 +16,7 @@ def get_plans(limit: int = 10):
     return {"plans": list_fitness_plans(limit=limit)}
 
 
-@router.post("/upload")
+@router.post("/upload", dependencies=[Depends(enforce_rate_limit)])
 async def upload_fitness_plan(
     file: UploadFile = File(...),
     language_code: str = Form("hi-IN"),

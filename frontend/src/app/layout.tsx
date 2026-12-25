@@ -1,21 +1,40 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import {
+  Playfair_Display,
+  Plus_Jakarta_Sans,
+  JetBrains_Mono,
+  Noto_Sans_Devanagari,
+} from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const playfair = Playfair_Display({
+  variable: "--font-serif",
   subsets: ["latin"],
+  weight: ["600", "700"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const jakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
+
+const mono = JetBrains_Mono({
+  variable: "--font-mono",
+  subsets: ["latin"],
+  weight: ["500", "700"],
+});
+
+const devanagari = Noto_Sans_Devanagari({
+  variable: "--font-devanagari",
+  subsets: ["devanagari"],
+  weight: ["400", "600"],
 });
 
 export const metadata: Metadata = {
   title: "AkhadaAI — Voice-First Hinglish AI Gym & Accountability Coach",
   description:
-    "Built for the Sarvam Year-End Hackathon (Resolution 02: Hit the Gym) using Saaras v4, Sarvam 105B, Bulbul v4 Flash, Sarvam Prism, Document AI, and Mayura.",
+    "Built by NeptuneInfotech for the Sarvam Year-End Hackathon (Resolution 02: Hit the Gym). Powered by Saaras v4, Sarvam 105B, Bulbul v4 Flash, Sarvam Prism, Document AI & Mayura.",
 };
 
 export default function RootLayout({
@@ -26,9 +45,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased dark`}
+      className={`${playfair.variable} ${jakarta.variable} ${mono.variable} ${devanagari.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-[#0B0C1E] text-[#F5F6FF] flex flex-col">
+      <body className="min-h-full bg-[#FBF6EC] text-[#1A2A31] flex flex-col">
         {children}
       </body>
     </html>

@@ -69,7 +69,11 @@ class FakeSarvamService:
 def _client(tmp_path):
     db_file = str(tmp_path / "test_akhada.db")
     os.environ["DATABASE_PATH"] = db_file
+    os.environ["RATE_LIMIT_PER_HOUR"] = "30"
     get_settings.cache_clear()
+    from app.rate_limit import limiter
+    limiter._ip_hits.clear()
+    limiter._daily_count = 0
     init_db(db_file)
     fake = FakeSarvamService()
     app.dependency_overrides[coach.get_sarvam] = lambda: fake
@@ -119,3 +123,15 @@ def test_prism_judge_and_wakeup_and_plan_upload(tmp_path):
     p = client.post("/api/plans/upload", files={"file": ("plan.pdf", b"%PDF-1.4 mock", "application/pdf")}, data={"language_code": "hi-IN"})
     assert p.status_code == 200
     assert p.json()["plan"]["parsed"]["daily_protein_g"] == 130
+
+
+def test_credit_guard_rate_limit(tmp_path):
+    client = _client(tmp_path)
+    os.environ["RATE_LIMIT_PER_HOUR"] = "2"
+    get_settings.cache_clear()
+    assert client.post("/api/judge", json={"dilemma": "Skip 1?"}).status_code == 200
+    assert client.post("/api/judge", json={"dilemma": "Skip 2?"}).status_code == 200
+    blocked = client.post("/api/judge", json={"dilemma": "Skip 3?"})
+    assert blocked.status_code == 429
+    os.environ["RATE_LIMIT_PER_HOUR"] = "30"
+    get_settings.cache_clear()
