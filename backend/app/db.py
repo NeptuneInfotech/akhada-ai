@@ -1,0 +1,222 @@
+import json
+import sqlite3
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Iterator
+
+from app.config import get_settings
+
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def init_db(db_path: str | None = None) -> None:
+    path = Path(db_path or get_settings().database_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(path) as conn:
+        conn.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS workout_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                exercise TEXT NOT NULL,
+                sets INTEGER DEFAULT 1,
+                reps INTEGER DEFAULT 0,
+                weight_kg REAL DEFAULT 0,
+                calories_est INTEGER DEFAULT 0,
+                transcript TEXT NOT NULL,
+                coach_reply TEXT NOT NULL,
+                language_code TEXT DEFAULT 'hi-IN',
+                created_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS fitness_plans (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                filename TEXT NOT NULL,
+                language_code TEXT DEFAULT 'hi-IN',
+                raw_markdown TEXT NOT NULL,
+                parsed_json TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS wakeup_calls (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_name TEXT NOT NULL,
+                phone_number TEXT NOT NULL,
+                scheduled_time TEXT NOT NULL,
+                goal TEXT NOT NULL,
+                language_code TEXT DEFAULT 'hi-IN',
+                status TEXT NOT NULL,
+                dispatch_mode TEXT NOT NULL,
+                script_text TEXT NOT NULL,
+                external_call_id TEXT,
+                created_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS prism_checks (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                dilemma TEXT NOT NULL,
+                context TEXT DEFAULT '',
+                verdict TEXT NOT NULL,
+                skip_probability REAL NOT NULL,
+                discipline_score TEXT NOT NULL,
+                probabilities_json TEXT NOT NULL,
+                coach_roast TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            """
+        )
+        conn.commit()
+
+
+@contextmanager
+def get_conn(db_path: str | None = None) -> Iterator[sqlite3.Connection]:
+    path = db_path or get_settings().database_path
+    conn = sqlite3.connect(path)
+    conn.row_factory = sqlite3.Row
+    try:
+        yield conn
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def insert_workout_log(
+    *,
+    exercise: str,
+    sets: int,
+    reps: int,
+    weight_kg: float,
+    calories_est: int,
+    transcript: str,
+    coach_reply: str,
+    language_code: str,
+    db_path: str | None = None,
+) -> dict[str, Any]:
+    created_at = _now_iso()
+    with get_conn(db_path) as conn:
+        cur = conn.execute(
+            """
+            INSERT INTO workout_logs
+            (exercise, sets, reps, weight_kg, calories_est, transcript, coach_reply, language_code, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (exercise, sets, reps, weight_kg, calories_est, transcript, coach_reply, language_code, created_at),
+        )
+        row_id = cur.lastrowid
+        row = conn.execute("SELECT * FROM workout_logs WHERE id = ?", (row_id,)).fetchone()
+        return dict(row)
+
+
+def list_workout_logs(limit: int = 25, db_path: str | None = None) -> list[dict[str, Any]]:
+    with get_conn(db_path) as conn:
+        rows = conn.execute(
+            "SELECT * FROM workout_logs ORDER BY id DESC LIMIT ?", (limit,)
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+
+def insert_fitness_plan(
+    *,
+    filename: str,
+    language_code: str,
+    raw_markdown: str,
+    parsed: dict[str, Any],
+    db_path: str | None = None,
+) -> dict[str, Any]:
+    created_at = _now_iso()
+    with get_conn(db_path) as conn:
+        cur = conn.execute(
+            """
+            INSERT INTO fitness_plans (filename, language_code, raw_markdown, parsed_json, created_at)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (filename, language_code, raw_markdown, json.dumps(parsed), created_at),
+        )
+        row = conn.execute("SELECT * FROM fitness_plans WHERE id = ?", (cur.lastrowid,)).fetchone()
+        item = dict(row)
+        item["parsed"] = json.loads(item.pop("parsed_json"))
+        return item
+
+
+def list_fitness_plans(limit: int = 10, db_path: str | None = None) -> list[dict[str, Any]]:
+    with get_conn(db_path) as conn:
+        rows = conn.execute("SELECT * FROM fitness_plans ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+        items = []
+        for r in rows:
+            item = dict(r)
+            item["parsed"] = json.loads(item.pop("parsed_json"))
+            items.append(item)
+        return items
+
+
+def insert_wakeup_call(
+    *,
+    user_name: str,
+    phone_number: str,
+    scheduled_time: str,
+    goal: str,
+    language_code: str,
+    status: str,
+    dispatch_mode: str,
+    script_text: str,
+    external_call_id: str | None = None,
+    db_path: str | None = None,
+) -> dict[str, Any]:
+    created_at = _now_iso()
+    with get_conn(db_path) as conn:
+        cur = conn.execute(
+            """
+            INSERT INTO wakeup_calls
+            (user_name, phone_number, scheduled_time, goal, language_code, status, dispatch_mode, script_text, external_call_id, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (user_name, phone_number, scheduled_time, goal, language_code, status, dispatch_mode, script_text, external_call_id, created_at),
+        )
+        row = conn.execute("SELECT * FROM wakeup_calls WHERE id = ?", (cur.lastrowid,)).fetchone()
+        return dict(row)
+
+
+def list_wakeup_calls(limit: int = 15, db_path: str | None = None) -> list[dict[str, Any]]:
+    with get_conn(db_path) as conn:
+        rows = conn.execute("SELECT * FROM wakeup_calls ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+        return [dict(r) for r in rows]
+
+
+def insert_prism_check(
+    *,
+    dilemma: str,
+    context: str,
+    verdict: str,
+    skip_probability: float,
+    discipline_score: str,
+    probabilities: dict[str, Any],
+    coach_roast: str,
+    db_path: str | None = None,
+) -> dict[str, Any]:
+    created_at = _now_iso()
+    with get_conn(db_path) as conn:
+        cur = conn.execute(
+            """
+            INSERT INTO prism_checks
+            (dilemma, context, verdict, skip_probability, discipline_score, probabilities_json, coach_roast, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (dilemma, context, verdict, skip_probability, discipline_score, json.dumps(probabilities), coach_roast, created_at),
+        )
+        row = conn.execute("SELECT * FROM prism_checks WHERE id = ?", (cur.lastrowid,)).fetchone()
+        item = dict(row)
+        item["probabilities"] = json.loads(item.pop("probabilities_json"))
+        return item
+
+
+def list_prism_checks(limit: int = 15, db_path: str | None = None) -> list[dict[str, Any]]:
+    with get_conn(db_path) as conn:
+        rows = conn.execute("SELECT * FROM prism_checks ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+        items = []
+        for r in rows:
+            item = dict(r)
+            item["probabilities"] = json.loads(item.pop("probabilities_json"))
+            items.append(item)
+        return items

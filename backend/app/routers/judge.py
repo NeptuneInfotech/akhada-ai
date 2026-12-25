@@ -1,0 +1,56 @@
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
+
+from app.db import insert_prism_check, list_prism_checks
+from app.services.sarvam_client import SarvamService
+
+router = APIRouter(prefix="/api/judge", tags=["Sarvam Prism Judge"])
+
+
+def get_sarvam() -> SarvamService:
+    return SarvamService()
+
+
+class JudgeRequest(BaseModel):
+    dilemma: str
+    context: str = ""
+    language_code: str = "hi-IN"
+    include_audio: bool = True
+
+
+@router.get("")
+def get_prism_history(limit: int = 15):
+    return {"checks": list_prism_checks(limit=limit)}
+
+
+@router.post("")
+def evaluate_excuse(req: JudgeRequest, sarvam: SarvamService = Depends(get_sarvam)):
+    if not req.dilemma.strip():
+        raise HTTPException(status_code=400, detail="Dilemma text is required.")
+
+    result = sarvam.judge_excuse(dilemma=req.dilemma.strip(), context=req.context.strip())
+    saved = insert_prism_check(
+        dilemma=req.dilemma.strip(),
+        context=req.context.strip(),
+        verdict=result["verdict"],
+        skip_probability=result["allow_probability"],
+        discipline_score=result["discipline_score"],
+        probabilities=result["probabilities"],
+        coach_roast=result["coach_roast"],
+    )
+
+    audio_payload = {}
+    if req.include_audio and result["coach_roast"]:
+        tts = sarvam.synthesize_speech(result["coach_roast"], language_code=req.language_code)
+        audio_payload = {
+            "audio_base64": tts["audio_base64"],
+            "audio_content_type": tts["content_type"],
+            "speaker": tts["speaker"],
+        }
+
+    return {
+        "check": saved,
+        "recommended_action": result["recommended_action"],
+        "model": result["model"],
+        **audio_payload,
+    }

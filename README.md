@@ -1,0 +1,85 @@
+# AkhadaAI — Voice-First Hinglish AI Gym & Accountability Coach
+
+> **Sarvam Year-End Hackathon (Dec 25 – 30, 2026) · Track: Resolution 02 — Hit the Gym**
+
+AkhadaAI helps Indian gym-goers stick to their fitness resolutions by turning voice into action:
+1. **Morning Wake-Up & Accountability Call** — Calls you in Hinglish/Indian languages with a custom motivating opener (via optional Spokiva telephony or live browser voice call).
+2. **Hands-Free Gym Voice Coach** — Tap & speak mid-workout (*"Bench press 60kg 10 reps done"*); AkhadaAI transcribes Hinglish speech (`Saaras v4`), parses sets/reps/calories (`Sarvam 105B`), speaks back instant coaching + rest cues (`Bulbul v4 Flash`), and starts your rest timer.
+3. **Workout & Diet PDF Scanner** — Upload any trainer PDF or meal chart (`Document AI / sarvam-vision-v1`) to extract exercises, protein, and calorie targets.
+4. **Excuse & Cheat-Meal Judge** — Calibrated probability scoring (`Sarvam Prism /v2/systemone`) tells you whether an excuse is legit recovery or pure procrastination.
+5. **Multilingual Indian Fitness Companion** — Translate plans & summaries across Indian languages (`Mayura / mayura:v1`).
+
+---
+
+## Sarvam AI Products Used
+
+| Product | Model ID | Usage in AkhadaAI |
+|---|---|---|
+| **Saaras v4** | `saaras:v4` (`codemix` + `keyterms`) | Hinglish & Indian-language speech-to-text for gym logging (`POST /speech-to-text`) |
+| **Sarvam 105B** | `sarvam-105b-conversations` & `sarvam-105b` | Structured workout JSON extraction, coaching replies, & wake-up scripts (`POST /v2/chat/completions`) |
+| **Bulbul v4 Flash** | `bulbul:v4-flash` (`ratan_hi_sports`, etc.) | Energetic Indian sports coach voice synthesis (`POST /text-to-speech`) |
+| **Sarvam Prism** | `sarvam-prism` | Calibrated `noul` / `score` / `choice` Decisions API for excuse judging (`POST /v2/systemone`) |
+| **Document AI** | `sarvam-vision-v1` | Asynchronous PDF/image parsing for gym routines & diet charts (`POST /doc-ai/v1/job/parse`) |
+| **Mayura** | `mayura:v1` | Colloquial translation of workout summaries (`POST /translate`) |
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U[Gym User / Mic / PDF] --> FE[Next.js Web App]
+    FE --> API[FastAPI Backend]
+    API --> STT[Saaras v4 STT]
+    API --> LLM[Sarvam 105B Conversations]
+    API --> TTS[Bulbul v4 Flash TTS]
+    API --> PRISM[Sarvam Prism Decisions]
+    API --> DOC[Document AI sarvam-vision-v1]
+    API --> TR[Mayura Translate]
+    API --> DB[(SQLite)]
+    API -.-> TEL[Optional Spokiva Telephony Bridge]
+```
+
+---
+
+## Quick Setup (Local)
+
+### Prerequisites
+- Python 3.10+ (or `uv`)
+- Node.js 18+
+- A Sarvam AI API Key from [Indus Key Management](https://indus.sarvam.ai/key-management)
+
+### 1. Configure Environment
+```bash
+cp .env.example .env
+# Edit .env and set SARVAM_API_KEY=<your_key>
+```
+
+### 2. Start Backend (FastAPI)
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+```
+
+Run backend tests:
+```bash
+cd backend
+.venv/bin/python -m pytest -v
+```
+
+### 3. Start Frontend (Next.js)
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open **http://localhost:3000**.
+
+---
+
+## License
+MIT — Built by [NeptuneInfotech](https://github.com/NeptuneInfotech) for the Sarvam Year-End Hackathon 2026.

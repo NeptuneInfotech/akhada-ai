@@ -1,0 +1,47 @@
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+
+from app.db import insert_fitness_plan, list_fitness_plans
+from app.services.sarvam_client import SarvamService
+
+router = APIRouter(prefix="/api/plans", tags=["Document AI Plans"])
+
+
+def get_sarvam() -> SarvamService:
+    return SarvamService()
+
+
+@router.get("")
+def get_plans(limit: int = 10):
+    return {"plans": list_fitness_plans(limit=limit)}
+
+
+@router.post("/upload")
+async def upload_fitness_plan(
+    file: UploadFile = File(...),
+    language_code: str = Form("hi-IN"),
+    sarvam: SarvamService = Depends(get_sarvam),
+):
+    content = await file.read()
+    if not content:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+
+    filename = file.filename or "workout_plan.pdf"
+    if not filename.lower().endswith((".pdf", ".png", ".jpg", ".jpeg")):
+        raise HTTPException(status_code=400, detail="Upload a PDF, PNG, or JPG workout/diet file.")
+
+    result = sarvam.parse_fitness_document(
+        file_bytes=content,
+        filename=filename,
+        language_code=language_code,
+    )
+    saved = insert_fitness_plan(
+        filename=filename,
+        language_code=language_code,
+        raw_markdown=result["raw_markdown"],
+        parsed=result["parsed"],
+    )
+    return {
+        "plan": saved,
+        "job_id": result["job_id"],
+        "models": result["models"],
+    }

@@ -1,0 +1,70 @@
+from contextlib import asynccontextmanager
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.config import get_settings
+from app.db import init_db, list_fitness_plans, list_prism_checks, list_wakeup_calls, list_workout_logs
+from app.routers import coach, judge, plans, wakeup
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    init_db()
+    yield
+
+
+app = FastAPI(
+    title="AkhadaAI API",
+    description="Voice-First Hinglish AI Gym & Accountability Coach powered by Sarvam AI",
+    version="0.1.0",
+    lifespan=lifespan,
+)
+
+settings = get_settings()
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origin_list,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(coach.router)
+app.include_router(plans.router)
+app.include_router(judge.router)
+app.include_router(wakeup.router)
+
+
+@app.get("/health")
+def health():
+    s = get_settings()
+    return {
+        "status": "ok",
+        "service": "akhada-ai",
+        "sarvam_configured": bool(s.sarvam_api_key),
+        "spokiva_telephony_configured": bool(s.spokiva_dispatch_url and s.spokiva_api_key),
+        "sarvam_products": [
+            "Saaras v4 (saaras:v4)",
+            "Sarvam 105B (sarvam-105b / sarvam-105b-conversations)",
+            "Bulbul v4 Flash (bulbul:v4-flash)",
+            "Sarvam Prism (sarvam-prism)",
+            "Document AI (sarvam-vision-v1)",
+            "Mayura (mayura:v1)",
+        ],
+    }
+
+
+@app.get("/api/dashboard")
+def dashboard_snapshot():
+    logs = list_workout_logs(limit=20)
+    return {
+        "workout_logs": logs,
+        "plans": list_fitness_plans(limit=5),
+        "wakeup_calls": list_wakeup_calls(limit=5),
+        "prism_checks": list_prism_checks(limit=5),
+        "totals": {
+            "total_sets": sum(int(x.get("sets") or 0) for x in logs),
+            "total_calories_est": sum(int(x.get("calories_est") or 0) for x in logs),
+            "workouts_count": len(logs),
+        },
+    }

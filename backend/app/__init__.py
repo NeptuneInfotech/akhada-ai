@@ -1,0 +1,1 @@
+"""AkhadaAI FastAPI application package."""
