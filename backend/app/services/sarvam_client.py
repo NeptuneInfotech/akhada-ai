@@ -336,7 +336,7 @@ class SarvamService:
 
         # Structure extracted markdown into actionable workout days + Indian diet targets via Sarvam 105B
         struct_resp = self.client.chat.completions_v2(
-            model="sarvam-105b",
+            model="sarvam-105b-conversations",
             messages=[
                 {
                     "role": "system",
@@ -358,7 +358,7 @@ class SarvamService:
             "job_id": job.job_id,
             "raw_markdown": raw_markdown,
             "parsed": parsed_json,
-            "models": ["sarvam-vision-v1", "sarvam-105b"],
+            "models": ["sarvam-vision-v1", "sarvam-105b-conversations"],
         }
 
     def translate_text(
@@ -420,4 +420,12 @@ class SarvamService:
             data = json.loads(cleaned)
             return data if isinstance(data, dict) else {}
         except json.JSONDecodeError:
+            start = cleaned.find("{")
+            end = cleaned.rfind("}")
+            if start != -1 and end > start:
+                try:
+                    data = json.loads(cleaned[start : end + 1])
+                    return data if isinstance(data, dict) else {}
+                except json.JSONDecodeError:
+                    return {}
             return {}
