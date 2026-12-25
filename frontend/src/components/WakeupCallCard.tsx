@@ -128,17 +128,17 @@ export default function WakeupCallCard({
   }
 
   return (
-    <section className="heritage-card rounded-2xl p-5 flex flex-col gap-4">
-      <div className="flex items-start justify-between gap-2 pb-3 border-b border-[#C9A24B]/30">
+    <section className="astro-card rounded-2xl p-5 flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="h-9 w-9 shrink-0 rounded-xl bg-[#FBF6EC] border border-[#C9A24B]/55 flex items-center justify-center text-[#C0202E]">
+          <div className="h-9 w-9 shrink-0 rounded-xl bg-[#EDE7FB] flex items-center justify-center text-[#7C3AED]">
             <Bell className="h-4 w-4" />
           </div>
           <div className="min-w-0">
-            <h2 className="font-display font-bold text-base text-[#1A2A31] leading-snug">
+            <h2 className="font-display font-bold text-[15px] text-[#1A1A1A] leading-snug">
               Morning Wake-Up Call
             </h2>
-            <p className="text-xs text-[#5B6B72]">
+            <p className="text-xs text-[#6E6E6E]">
               Sarvam 105B + Spokiva Voice AI
             </p>
           </div>
@@ -146,8 +146,8 @@ export default function WakeupCallCard({
         <span
           className={`shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold ${
             spokivaReady
-              ? "bg-[#123A4B] text-[#E4C877]"
-              : "bg-[#FBF6EC] text-[#5B6B72] border border-[#C9A24B]/40"
+              ? "bg-[#EDE7FB] text-[#6D28D9]"
+              : "bg-slate-100 text-[#6E6E6E]"
           }`}
         >
           <Radio className="h-3 w-3 shrink-0" />
@@ -157,7 +157,7 @@ export default function WakeupCallCard({
 
       <div className="space-y-3 text-sm">
         <label className="block">
-          <span className="text-xs font-medium text-[#5B6B72]">Your Name</span>
+          <span className="text-xs font-medium text-[#6E6E6E]">Your Name</span>
           <input
             value={userName}
             onChange={(e) => {
@@ -166,22 +166,22 @@ export default function WakeupCallCard({
                 setFieldErrors((f) => ({ ...f, userName: undefined }));
               }
             }}
-            className={`mt-1 w-full rounded-xl bg-[#FBF6EC] border px-3 py-2 text-[#1A2A31] focus:outline-none ${
+            className={`mt-1 w-full rounded-xl bg-[#F8F7FC] border px-3 py-2 text-[#1A1A1A] focus:outline-none ${
               fieldErrors.userName
-                ? "border-[#C0202E]"
-                : "border-[#C9A24B]/45 focus:border-[#123A4B]"
+                ? "border-[#E53935]"
+                : "border-slate-200 focus:border-[#7C3AED]"
             }`}
             placeholder="e.g. Jayesh"
           />
           {fieldErrors.userName && (
-            <p className="mt-1 text-[11px] text-[#C0202E] font-medium">
+            <p className="mt-1 text-[11px] text-[#E53935] font-medium">
               {fieldErrors.userName}
             </p>
           )}
         </label>
 
         <label className="block">
-          <span className="text-xs font-medium text-[#5B6B72]">
+          <span className="text-xs font-medium text-[#6E6E6E]">
             Phone Number (Real +91 triggers Spokiva PSTN Call)
           </span>
           <input
@@ -192,15 +192,15 @@ export default function WakeupCallCard({
                 setFieldErrors((f) => ({ ...f, phone: undefined }));
               }
             }}
-            className={`mt-1 w-full rounded-xl bg-[#FBF6EC] border px-3 py-2 text-[#1A2A31] focus:outline-none ${
+            className={`mt-1 w-full rounded-xl bg-[#F8F7FC] border px-3 py-2 text-[#1A1A1A] focus:outline-none ${
               fieldErrors.phone
-                ? "border-[#C0202E]"
-                : "border-[#C9A24B]/45 focus:border-[#123A4B]"
+                ? "border-[#E53935]"
+                : "border-slate-200 focus:border-[#7C3AED]"
             }`}
             placeholder="+91 98765-43210"
           />
           {fieldErrors.phone && (
-            <p className="mt-1 text-[11px] text-[#C0202E] font-medium">
+            <p className="mt-1 text-[11px] text-[#E53935] font-medium">
               {fieldErrors.phone}
             </p>
           )}
@@ -208,8 +208,8 @@ export default function WakeupCallCard({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <label className="block">
-            <span className="text-xs font-medium text-[#5B6B72] flex items-center gap-1">
-              <Clock className="h-3 w-3 text-[#C9A24B]" /> Alarm
+            <span className="text-xs font-medium text-[#6E6E6E] flex items-center gap-1">
+              <Clock className="h-3 w-3 text-[#7C3AED]" /> Alarm
             </span>
             <input
               type="time"
@@ -220,20 +220,20 @@ export default function WakeupCallCard({
                   setFieldErrors((f) => ({ ...f, time: undefined }));
                 }
               }}
-              className={`mt-1 w-full rounded-xl bg-[#FBF6EC] border px-3 py-2 text-[#1A2A31] focus:outline-none ${
+              className={`mt-1 w-full rounded-xl bg-[#F8F7FC] border px-3 py-2 text-[#1A1A1A] focus:outline-none ${
                 fieldErrors.time
-                  ? "border-[#C0202E]"
-                  : "border-[#C9A24B]/45 focus:border-[#123A4B]"
+                  ? "border-[#E53935]"
+                  : "border-slate-200 focus:border-[#7C3AED]"
               }`}
             />
             {fieldErrors.time && (
-              <p className="mt-1 text-[11px] text-[#C0202E] font-medium">
+              <p className="mt-1 text-[11px] text-[#E53935] font-medium">
                 {fieldErrors.time}
               </p>
             )}
           </label>
           <label className="block">
-            <span className="text-xs font-medium text-[#5B6B72]">
+            <span className="text-xs font-medium text-[#6E6E6E]">
               Today&apos;s Focus
             </span>
             <input
@@ -244,30 +244,30 @@ export default function WakeupCallCard({
                   setFieldErrors((f) => ({ ...f, goal: undefined }));
                 }
               }}
-              className={`mt-1 w-full rounded-xl bg-[#FBF6EC] border px-3 py-2 text-[#1A2A31] focus:outline-none ${
+              className={`mt-1 w-full rounded-xl bg-[#F8F7FC] border px-3 py-2 text-[#1A1A1A] focus:outline-none ${
                 fieldErrors.goal
-                  ? "border-[#C0202E]"
-                  : "border-[#C9A24B]/45 focus:border-[#123A4B]"
+                  ? "border-[#E53935]"
+                  : "border-slate-200 focus:border-[#7C3AED]"
               }`}
               placeholder="Push Day & Cardio"
             />
             {fieldErrors.goal && (
-              <p className="mt-1 text-[11px] text-[#C0202E] font-medium">
+              <p className="mt-1 text-[11px] text-[#E53935] font-medium">
                 {fieldErrors.goal}
               </p>
             )}
           </label>
         </div>
 
-        <label className="flex items-center justify-between gap-2 rounded-xl bg-[#FBF6EC] border border-[#C9A24B]/35 px-3 py-2 cursor-pointer">
-          <span className="text-xs font-medium text-[#1A2A31]">
+        <label className="flex items-center justify-between gap-2 rounded-xl bg-[#F8F7FC] border border-slate-200 px-3 py-2 cursor-pointer">
+          <span className="text-xs font-medium text-[#1A1A1A]">
             Place real phone call via Spokiva
           </span>
           <input
             type="checkbox"
             checked={usePstn}
             onChange={(e) => setUsePstn(e.target.checked)}
-            className="accent-[#C0202E] h-4 w-4 shrink-0 cursor-pointer"
+            className="accent-[#7C3AED] h-4 w-4 shrink-0 cursor-pointer"
           />
         </label>
       </div>
@@ -276,23 +276,23 @@ export default function WakeupCallCard({
         type="button"
         disabled={loading}
         onClick={handleCallNow}
-        className="w-full rounded-full bg-gradient-to-r from-[#C0202E] to-[#9E1622] text-white font-semibold py-2.5 px-4 flex items-center justify-center gap-2 shadow-sm hover:brightness-105 active:scale-[0.99] transition disabled:opacity-50 cursor-pointer"
+        className="w-full rounded-xl astro-btn-primary font-semibold py-2.5 px-4 flex items-center justify-center gap-2 active:scale-[0.99] transition disabled:opacity-50 cursor-pointer"
       >
         <PhoneCall className="h-4 w-4 shrink-0" />
         {loading ? "Dialing via Spokiva..." : "Call Me Now"}
       </button>
 
       {error && (
-        <p className="text-xs text-[#C0202E] bg-[#C0202E]/10 border border-[#C0202E]/25 rounded-lg px-3 py-2">
+        <p className="text-xs text-[#E53935] bg-[#FFE9E6] border border-[#FF6B5E]/40 rounded-xl px-3 py-2">
           {error}
         </p>
       )}
 
       {latestCall && (
-        <div className="rounded-xl bg-[#FBF6EC] border border-[#C9A24B]/40 p-3.5 space-y-2">
+        <div className="rounded-xl bg-[#F8F7FC] border border-slate-200 p-3.5 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="inline-flex items-center gap-1 text-[#123A4B] font-semibold whitespace-nowrap">
-              <CheckCircle2 className="h-3.5 w-3.5 text-[#1E7B4C] shrink-0" />
+            <span className="inline-flex items-center gap-1 text-[#1A1A1A] font-semibold whitespace-nowrap">
+              <CheckCircle2 className="h-3.5 w-3.5 text-[#16A34A] shrink-0" />
               {latestCall.dispatch_mode === "spokiva_telephony"
                 ? `Spokiva PSTN · ${latestCall.status}`
                 : "Bulbul Browser Preview"}
@@ -303,7 +303,7 @@ export default function WakeupCallCard({
                   type="button"
                   disabled={refreshing}
                   onClick={handleRefreshStatus}
-                  className="inline-flex items-center gap-1 text-[#123A4B] font-semibold hover:underline whitespace-nowrap cursor-pointer"
+                  className="inline-flex items-center gap-1 text-[#7C3AED] font-semibold hover:underline whitespace-nowrap cursor-pointer"
                 >
                   <RefreshCw
                     className={`h-3 w-3 ${refreshing ? "animate-spin" : ""}`}
@@ -315,7 +315,7 @@ export default function WakeupCallCard({
                 <button
                   type="button"
                   onClick={() => playBase64Audio(activeAudio)}
-                  className="inline-flex items-center gap-1 text-[#C0202E] font-semibold hover:underline whitespace-nowrap cursor-pointer"
+                  className="inline-flex items-center gap-1 text-[#6D28D9] font-semibold hover:underline whitespace-nowrap cursor-pointer"
                 >
                   <Volume2 className="h-3.5 w-3.5" /> Replay
                 </button>
@@ -323,9 +323,9 @@ export default function WakeupCallCard({
             </div>
           </div>
           {dispatchNote && (
-            <p className="text-[11px] text-[#5B6B72]">{dispatchNote}</p>
+            <p className="text-[11px] text-[#6E6E6E]">{dispatchNote}</p>
           )}
-          <p className="text-xs text-[#1A2A31] leading-relaxed italic">
+          <p className="text-xs text-[#1A1A1A] leading-relaxed">
             &ldquo;{latestCall.script_text}&rdquo;
           </p>
         </div>
