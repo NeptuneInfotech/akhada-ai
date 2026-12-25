@@ -128,7 +128,7 @@ export default function WakeupCallCard({
   }
 
   return (
-    <section className="astro-card rounded-2xl p-5 flex flex-col gap-4">
+    <section className="astro-card rounded-2xl p-5 w-full h-full flex flex-col gap-4">
       <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="h-9 w-9 shrink-0 rounded-xl bg-[#EDE7FB] flex items-center justify-center text-[#7C3AED]">
@@ -288,8 +288,8 @@ export default function WakeupCallCard({
         </p>
       )}
 
-      {latestCall && (
-        <div className="rounded-xl bg-[#F8F7FC] border border-slate-200 p-3.5 space-y-2">
+      {latestCall ? (
+        <div className="mt-auto rounded-xl bg-[#F8F7FC] border border-slate-200 p-3.5 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="inline-flex items-center gap-1 text-[#1A1A1A] font-semibold whitespace-nowrap">
               <CheckCircle2 className="h-3.5 w-3.5 text-[#16A34A] shrink-0" />
@@ -328,6 +328,10 @@ export default function WakeupCallCard({
           <p className="text-xs text-[#1A1A1A] leading-relaxed">
             &ldquo;{latestCall.script_text}&rdquo;
           </p>
+        </div>
+      ) : (
+        <div className="mt-auto rounded-xl bg-[#F8F7FC] border border-dashed border-slate-200 p-3.5 text-xs text-[#6E6E6E]">
+          Enter your +91 number and click <strong>Call Me Now</strong> — Spokiva dials out with your custom Sarvam 105B wake-up script.
         </div>
       )}
     </section>

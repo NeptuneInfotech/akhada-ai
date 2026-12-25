@@ -120,80 +120,41 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* Clean KPI + Resolution Strip */}
-      <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-5 space-y-4">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-          <div className="astro-card rounded-2xl px-4 py-3 flex items-center justify-between">
-            <div>
-              <p className="text-[11px] font-medium text-[#6E6E6E]">
-                Sets Logged
-              </p>
-              <p className="text-xl font-bold text-[#1A1A1A] mt-0.5">
-                {snapshot.workout_logs.length}
-              </p>
-            </div>
-            <div className="h-9 w-9 rounded-xl bg-[#EDE7FB] text-[#7C3AED] flex items-center justify-center">
-              <Dumbbell className="h-4 w-4" />
-            </div>
-          </div>
-
-          <div className="astro-card rounded-2xl px-4 py-3 flex items-center justify-between">
-            <div>
-              <p className="text-[11px] font-medium text-[#6E6E6E]">
-                Calories Burned
-              </p>
-              <p className="text-xl font-bold text-[#1A1A1A] mt-0.5">
-                {totalKcal} <span className="text-xs font-medium">kcal</span>
-              </p>
-            </div>
-            <div className="h-9 w-9 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center">
-              <Flame className="h-4 w-4" />
-            </div>
-          </div>
-
-          <div className="astro-card rounded-2xl px-4 py-3 flex items-center justify-between">
-            <div>
-              <p className="text-[11px] font-medium text-[#6E6E6E]">
-                Wake-Up Calls
-              </p>
-              <p className="text-xl font-bold text-[#1A1A1A] mt-0.5">
-                {snapshot.wakeup_calls.length}
-              </p>
-            </div>
-            <div className="h-9 w-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <PhoneCall className="h-4 w-4" />
-            </div>
-          </div>
-
-          <div className="astro-card rounded-2xl px-4 py-3 flex items-center justify-between">
-            <div className="min-w-0">
-              <p className="text-[11px] font-medium text-[#6E6E6E]">
-                Active Language
-              </p>
-              <p className="text-sm font-bold text-[#6D28D9] truncate mt-1">
-                {langPack.label}
-              </p>
-            </div>
-            <div className="h-9 w-9 shrink-0 rounded-xl bg-[#EDE7FB] text-[#7C3AED] flex items-center justify-center">
-              <Sparkles className="h-4 w-4" />
-            </div>
-          </div>
-        </div>
-
-        <div className="astro-card rounded-2xl px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
-          <div>
+      {/* Compact Single-Row Sankalp & Live Metrics Bar */}
+      <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-4">
+        <div className="astro-card rounded-2xl px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="text-xs sm:text-sm min-w-0">
             <span className="font-bold text-[#7C3AED]">
               {langPack.sankalpTitle}
             </span>{" "}
             <span className="text-[#6E6E6E]">{langPack.sankalpSubtitle}</span>
           </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EDE7FB] text-[#6D28D9] text-xs font-semibold whitespace-nowrap">
+              <Dumbbell className="h-3.5 w-3.5" />
+              {snapshot.workout_logs.length} Sets
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200/60 text-xs font-semibold whitespace-nowrap">
+              <Flame className="h-3.5 w-3.5" />
+              {totalKcal} kcal
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/60 text-xs font-semibold whitespace-nowrap">
+              <PhoneCall className="h-3.5 w-3.5" />
+              {snapshot.wakeup_calls.length} Calls
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F8F7FC] border border-slate-200 text-[#1A1A1A] text-xs font-semibold whitespace-nowrap">
+              <Sparkles className="h-3.5 w-3.5 text-[#7C3AED]" />
+              {langPack.label}
+            </span>
+          </div>
         </div>
       </div>
 
-      {/* Main 3-Column SaaS Dashboard Grid */}
-      <main className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 flex-1">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <div className="lg:col-span-4">
+      {/* Equal-Height 3-Column SaaS Dashboard Grid */}
+      <main className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-4 flex-1">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          <div className="lg:col-span-4 flex">
             <WakeupCallCard
               languageCode={languageCode}
               calls={snapshot.wakeup_calls}
@@ -217,7 +178,7 @@ export default function HomePage() {
             />
           </div>
 
-          <div className="lg:col-span-4">
+          <div className="lg:col-span-4 flex">
             <HandsFreeCoach
               languageCode={languageCode}
               logs={snapshot.workout_logs}

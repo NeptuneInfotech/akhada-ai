@@ -133,7 +133,7 @@ export default function PlanUploader({
         </p>
       )}
 
-      {activePlan && (
+      {activePlan ? (
         <div className="rounded-xl bg-[#F8F7FC] border border-slate-200 p-3.5 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-[#1A1A1A] truncate">
@@ -185,6 +185,10 @@ export default function PlanUploader({
               </button>
             </div>
           )}
+        </div>
+      ) : (
+        <div className="rounded-xl bg-[#F8F7FC] border border-slate-200 px-3.5 py-2.5 text-[11px] text-[#6E6E6E]">
+          Extracts daily protein, calories &amp; exercises, then translates summaries via <strong>Mayura</strong>.
         </div>
       )}
     </section>

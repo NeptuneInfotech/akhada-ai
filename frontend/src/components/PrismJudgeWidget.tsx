@@ -60,7 +60,7 @@ export default function PrismJudgeWidget({
   }
 
   return (
-    <section className="astro-card rounded-2xl p-5 flex flex-col gap-3.5">
+    <section className="astro-card rounded-2xl p-5 flex-1 flex flex-col gap-3.5">
       <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
         <div className="h-9 w-9 shrink-0 rounded-xl bg-[#EDE7FB] flex items-center justify-center text-[#7C3AED]">
           <ShieldAlert className="h-4 w-4" />
@@ -119,8 +119,8 @@ export default function PrismJudgeWidget({
         </p>
       )}
 
-      {latest && (
-        <div className="rounded-xl bg-[#F8F7FC] border border-slate-200 p-3.5 space-y-2.5">
+      {latest ? (
+        <div className="mt-auto rounded-xl bg-[#F8F7FC] border border-slate-200 p-3.5 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <span
               className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
@@ -170,6 +170,10 @@ export default function PrismJudgeWidget({
               </button>
             )}
           </div>
+        </div>
+      ) : (
+        <div className="mt-auto rounded-xl bg-[#F8F7FC] border border-dashed border-slate-200 px-3.5 py-2.5 text-[11px] text-[#6E6E6E]">
+          Tap an excuse above or type your own to get calibrated <strong>Sarvam Prism</strong> odds + coach feedback.
         </div>
       )}
     </section>

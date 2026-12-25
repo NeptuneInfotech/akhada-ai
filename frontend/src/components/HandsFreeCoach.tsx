@@ -169,7 +169,7 @@ export default function HandsFreeCoach({
   const displayedSpeaker = speaker ?? langPack.speaker;
 
   return (
-    <section className="astro-card rounded-2xl p-5 flex flex-col gap-4">
+    <section className="astro-card rounded-2xl p-5 w-full h-full flex flex-col gap-4">
       <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
         <div className="min-w-0">
           <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#6D28D9] bg-[#EDE7FB] px-2.5 py-0.5 rounded-full">
@@ -309,7 +309,7 @@ export default function HandsFreeCoach({
       )}
 
       {/* Auto-Logged Sets Table */}
-      <div className="border-t border-slate-100 pt-3.5">
+      <div className="mt-auto border-t border-slate-100 pt-3.5">
         <div className="flex items-center justify-between mb-2.5">
           <h3 className="text-xs font-bold uppercase tracking-wider text-[#1A1A1A] flex items-center gap-1.5">
             <Dumbbell className="h-3.5 w-3.5 text-[#7C3AED]" /> Auto-Logged
