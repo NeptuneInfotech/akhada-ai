@@ -65,6 +65,32 @@ def init_db(db_path: str | None = None) -> None:
                 coach_roast TEXT NOT NULL,
                 created_at TEXT NOT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS meal_scans (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                dish_name TEXT NOT NULL,
+                calories_est INTEGER DEFAULT 0,
+                protein_g REAL DEFAULT 0,
+                carbs_g REAL DEFAULT 0,
+                fat_g REAL DEFAULT 0,
+                sugar_g REAL DEFAULT 0,
+                health_verdict TEXT NOT NULL,
+                hidden_flags_json TEXT NOT NULL,
+                indian_swap TEXT NOT NULL,
+                coach_note TEXT NOT NULL,
+                language_code TEXT DEFAULT 'hi-IN',
+                created_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS dictation_journals (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                transcript TEXT NOT NULL,
+                recovery_score INTEGER DEFAULT 8,
+                muscle_focus TEXT NOT NULL,
+                coach_takeaway TEXT NOT NULL,
+                language_code TEXT DEFAULT 'hi-IN',
+                created_at TEXT NOT NULL
+            );
             """
         )
         conn.commit()
@@ -265,3 +291,121 @@ def list_prism_checks(limit: int = 15, db_path: str | None = None) -> list[dict[
             item["probabilities"] = json.loads(item.pop("probabilities_json"))
             items.append(item)
         return items
+
+
+def insert_meal_scan(
+    *,
+    dish_name: str,
+    calories_est: int,
+    protein_g: float,
+    carbs_g: float,
+    fat_g: float,
+    sugar_g: float,
+    health_verdict: str,
+    hidden_flags: list[str],
+    indian_swap: str,
+    coach_note: str,
+    language_code: str,
+    db_path: str | None = None,
+) -> dict[str, Any]:
+    created_at = _now_iso()
+    with get_conn(db_path) as conn:
+        cur = conn.execute(
+            """
+            INSERT INTO meal_scans
+            (dish_name, calories_est, protein_g, carbs_g, fat_g, sugar_g, health_verdict, hidden_flags_json, indian_swap, coach_note, language_code, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                dish_name,
+                calories_est,
+                protein_g,
+                carbs_g,
+                fat_g,
+                sugar_g,
+                health_verdict,
+                json.dumps(hidden_flags),
+                indian_swap,
+                coach_note,
+                language_code,
+                created_at,
+            ),
+        )
+        row = conn.execute("SELECT * FROM meal_scans WHERE id = ?", (cur.lastrowid,)).fetchone()
+        item = dict(row)
+        item["hidden_flags"] = json.loads(item.pop("hidden_flags_json"))
+        return item
+
+
+def list_meal_scans(limit: int = 10, db_path: str | None = None) -> list[dict[str, Any]]:
+    with get_conn(db_path) as conn:
+        rows = conn.execute("SELECT * FROM meal_scans ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+        items = []
+        for r in rows:
+            item = dict(r)
+            item["hidden_flags"] = json.loads(item.pop("hidden_flags_json"))
+            items.append(item)
+        return items
+
+
+def insert_dictation_journal(
+    *,
+    transcript: str,
+    recovery_score: int,
+    muscle_focus: str,
+    coach_takeaway: str,
+    language_code: str,
+    db_path: str | None = None,
+) -> dict[str, Any]:
+    created_at = _now_iso()
+    with get_conn(db_path) as conn:
+        cur = conn.execute(
+            """
+            INSERT INTO dictation_journals
+            (transcript, recovery_score, muscle_focus, coach_takeaway, language_code, created_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (transcript, recovery_score, muscle_focus, coach_takeaway, language_code, created_at),
+        )
+        row = conn.execute("SELECT * FROM dictation_journals WHERE id = ?", (cur.lastrowid,)).fetchone()
+        return dict(row)
+
+
+def list_dictation_journals(limit: int = 10, db_path: str | None = None) -> list[dict[str, Any]]:
+    with get_conn(db_path) as conn:
+        rows = conn.execute("SELECT * FROM dictation_journals ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+        return [dict(r) for r in rows]
+
+
+def compute_progressive_overload(exercise: str, db_path: str | None = None) -> dict[str, Any] | None:
+    """Compute next overload target when the same weighted exercise has been logged recently."""
+    clean = exercise.strip()
+    if not clean or clean.lower() in {"gym session", "general check-in", "meal"}:
+        return None
+    with get_conn(db_path) as conn:
+        rows = conn.execute(
+            """
+            SELECT sets, reps, weight_kg FROM workout_logs
+            WHERE LOWER(exercise) = LOWER(?) AND weight_kg > 0
+            ORDER BY id DESC LIMIT 3
+            """,
+            (clean,),
+        ).fetchall()
+    if not rows:
+        return None
+    latest = dict(rows[0])
+    w = float(latest["weight_kg"] or 0)
+    r = int(latest["reps"] or 0)
+    if len(rows) >= 2 and float(rows[1]["weight_kg"] or 0) >= w and int(rows[1]["reps"] or 0) >= 8:
+        next_w = round(w + 2.5, 1)
+        return {
+            "exercise": clean,
+            "current": f"{w:g}kg x {r}",
+            "next_target": f"{next_w:g}kg x {max(6, r - 2)} reps (+2.5kg PR)",
+        }
+    return {
+        "exercise": clean,
+        "current": f"{w:g}kg x {r}",
+        "next_target": f"{w:g}kg x {r + 2} reps (+2 reps)",
+    }
+

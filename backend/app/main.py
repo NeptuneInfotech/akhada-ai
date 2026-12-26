@@ -6,12 +6,14 @@ from app.config import get_settings
 from app.db import (
     count_spokiva_calls_today,
     init_db,
+    list_dictation_journals,
     list_fitness_plans,
+    list_meal_scans,
     list_prism_checks,
     list_wakeup_calls,
     list_workout_logs,
 )
-from app.routers import coach, judge, plans, wakeup
+from app.routers import coach, judge, nutrition, plans, voices, wakeup
 from app.services.sarvam_client import LANGUAGE_SPEAKER_MAP
 
 
@@ -23,8 +25,8 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="AkhadaAI API",
-    description="Voice-First Hinglish AI Gym & Accountability Coach powered by Sarvam AI & Spokiva Voice AI",
-    version="0.2.0",
+    description="Voice-First Multilingual Indian AI Gym & Accountability Coach powered by Sarvam AI & Spokiva Voice AI",
+    version="0.3.0",
     lifespan=lifespan,
 )
 
@@ -41,6 +43,8 @@ app.include_router(coach.router)
 app.include_router(plans.router)
 app.include_router(judge.router)
 app.include_router(wakeup.router)
+app.include_router(nutrition.router)
+app.include_router(voices.router)
 
 
 @app.get("/health")
@@ -57,11 +61,14 @@ def health():
         "supported_languages": list(LANGUAGE_SPEAKER_MAP.keys()),
         "sarvam_products": [
             "Saaras v4 (saaras:v4)",
-            "Sarvam 105B (sarvam-105b / sarvam-105b-conversations)",
+            "Sarvam 105B (sarvam-105b-conversations)",
+            "Token Factory Vision (glm5.3-flash)",
             "Bulbul v4 Flash (bulbul:v4-flash)",
+            "Sarvam Dictate (dictate)",
             "Sarvam Prism (sarvam-prism)",
             "Document AI (sarvam-vision-v1)",
-            "Mayura (mayura:v1)",
+            "Mayura & Sarvam Translate (mayura:v1 / sarvam-translate:v1)",
+            "Content Studio Voice Cloning (voice_cloning)",
         ],
     }
 
@@ -76,6 +83,8 @@ def dashboard_snapshot():
         "plans": list_fitness_plans(limit=5),
         "wakeup_calls": list_wakeup_calls(limit=5),
         "prism_checks": list_prism_checks(limit=5),
+        "meal_scans": list_meal_scans(limit=5),
+        "dictation_journals": list_dictation_journals(limit=5),
         "integrations": {
             "sarvam_configured": bool(s.sarvam_api_key),
             "spokiva_telephony_configured": spokiva_ready,

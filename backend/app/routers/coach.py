@@ -1,7 +1,14 @@
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
 
-from app.db import insert_workout_log, list_fitness_plans, list_workout_logs
+from app.db import (
+    compute_progressive_overload,
+    insert_dictation_journal,
+    insert_workout_log,
+    list_dictation_journals,
+    list_fitness_plans,
+    list_workout_logs,
+)
 from app.rate_limit import enforce_rate_limit
 from app.services.sarvam_client import SarvamService
 
@@ -34,6 +41,46 @@ def _active_plan_summary() -> str:
     return f"{parsed.get('title', 'Plan')}: {summary} | Exercises: {ex_str}".strip()
 
 
+def _persist_turn_and_tts(
+    *,
+    sarvam: SarvamService,
+    transcript: str,
+    turn: dict,
+    language_code: str,
+    include_audio: bool,
+) -> dict:
+    saved_log = None
+    next_target = None
+    if turn["is_workout_log"]:
+        saved_log = insert_workout_log(
+            exercise=turn["exercise"],
+            sets=turn["sets"],
+            reps=turn["reps"],
+            weight_kg=turn["weight_kg"],
+            calories_est=turn["calories_est"],
+            transcript=transcript,
+            coach_reply=turn["coach_reply"],
+            language_code=language_code,
+        )
+        next_target = compute_progressive_overload(turn["exercise"])
+
+    audio_payload = {}
+    if include_audio:
+        tts = sarvam.synthesize_speech(turn["coach_reply"], language_code=language_code)
+        audio_payload = {
+            "audio_base64": tts["audio_base64"],
+            "audio_content_type": tts["content_type"],
+            "speaker": tts["speaker"],
+            "tts_model": tts["model"],
+        }
+
+    return {
+        "saved_log": saved_log,
+        "next_target": next_target,
+        **audio_payload,
+    }
+
+
 @router.get("/logs")
 def get_logs(limit: int = 25):
     logs = list_workout_logs(limit=limit)
@@ -49,6 +96,11 @@ def get_logs(limit: int = 25):
     }
 
 
+@router.get("/journals")
+def get_dictation_journals(limit: int = 10):
+    return {"journals": list_dictation_journals(limit=limit)}
+
+
 @router.post("/text-turn", dependencies=[Depends(enforce_rate_limit)])
 def coach_text_turn(req: TextTurnRequest, sarvam: SarvamService = Depends(get_sarvam)):
     clean_text = req.text.strip()
@@ -59,41 +111,19 @@ def coach_text_turn(req: TextTurnRequest, sarvam: SarvamService = Depends(get_sa
 
     recent = list_workout_logs(limit=5)
     turn = sarvam.run_coach_turn(
-        user_text=req.text.strip(),
+        user_text=clean_text,
         language_code=req.language_code,
         active_plan_summary=_active_plan_summary(),
         recent_logs=recent,
     )
-
-    saved_log = None
-    if turn["is_workout_log"]:
-        saved_log = insert_workout_log(
-            exercise=turn["exercise"],
-            sets=turn["sets"],
-            reps=turn["reps"],
-            weight_kg=turn["weight_kg"],
-            calories_est=turn["calories_est"],
-            transcript=req.text.strip(),
-            coach_reply=turn["coach_reply"],
-            language_code=req.language_code,
-        )
-
-    audio_payload = {}
-    if req.include_audio:
-        tts = sarvam.synthesize_speech(turn["coach_reply"], language_code=req.language_code)
-        audio_payload = {
-            "audio_base64": tts["audio_base64"],
-            "audio_content_type": tts["content_type"],
-            "speaker": tts["speaker"],
-            "tts_model": tts["model"],
-        }
-
-    return {
-        "transcript": req.text.strip(),
-        "turn": turn,
-        "saved_log": saved_log,
-        **audio_payload,
-    }
+    extra = _persist_turn_and_tts(
+        sarvam=sarvam,
+        transcript=clean_text,
+        turn=turn,
+        language_code=req.language_code,
+        include_audio=req.include_audio,
+    )
+    return {"transcript": clean_text, "turn": turn, **extra}
 
 
 @router.post("/voice-turn", dependencies=[Depends(enforce_rate_limit)])
@@ -124,31 +154,57 @@ async def coach_voice_turn(
         active_plan_summary=_active_plan_summary(),
         recent_logs=recent,
     )
-
-    saved_log = None
-    if turn["is_workout_log"]:
-        saved_log = insert_workout_log(
-            exercise=turn["exercise"],
-            sets=turn["sets"],
-            reps=turn["reps"],
-            weight_kg=turn["weight_kg"],
-            calories_est=turn["calories_est"],
-            transcript=transcript,
-            coach_reply=turn["coach_reply"],
-            language_code=language_code,
-        )
-
-    tts = sarvam.synthesize_speech(turn["coach_reply"], language_code=language_code)
+    extra = _persist_turn_and_tts(
+        sarvam=sarvam,
+        transcript=transcript,
+        turn=turn,
+        language_code=language_code,
+        include_audio=True,
+    )
     return {
         "transcript": transcript,
         "stt_model": stt["model"],
         "detected_language": stt["language_code"],
         "turn": turn,
-        "saved_log": saved_log,
+        **extra,
+    }
+
+
+@router.post("/dictate-journal", dependencies=[Depends(enforce_rate_limit)])
+async def dictate_recovery_journal(
+    audio: UploadFile = File(...),
+    language_code: str = Form("hi-IN"),
+    sarvam: SarvamService = Depends(get_sarvam),
+):
+    """Long-form post-workout recovery reflection via Sarvam Dictate."""
+    audio_bytes = await audio.read()
+    if not audio_bytes or len(audio_bytes) < 400:
+        raise HTTPException(status_code=400, detail="Audio recording is empty or too short for Sarvam Dictate.")
+    if len(audio_bytes) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Audio exceeds 10 MB limit.")
+
+    res = sarvam.dictate_workout_journal(
+        audio_bytes=audio_bytes,
+        filename=audio.filename or "journal.webm",
+        language_code=language_code,
+    )
+    if not res["transcript"]:
+        raise HTTPException(status_code=422, detail="Sarvam Dictate could not detect clear speech.")
+
+    saved = insert_dictation_journal(
+        transcript=res["transcript"],
+        recovery_score=res["recovery_score"],
+        muscle_focus=res["muscle_focus"],
+        coach_takeaway=res["coach_takeaway"],
+        language_code=language_code,
+    )
+    tts = sarvam.synthesize_speech(res["coach_takeaway"], language_code=language_code)
+    return {
+        "journal": saved,
+        "models": res["models"],
         "audio_base64": tts["audio_base64"],
         "audio_content_type": tts["content_type"],
         "speaker": tts["speaker"],
-        "tts_model": tts["model"],
     }
 
 

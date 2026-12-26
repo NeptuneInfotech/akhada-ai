@@ -62,11 +62,52 @@ export interface PrismCheck {
   created_at: string;
 }
 
+export interface MealScan {
+  id: number;
+  dish_name: string;
+  calories_est: number;
+  protein_g: number;
+  carbs_g: number;
+  fat_g: number;
+  sugar_g: number;
+  health_verdict: "CLEAN_FUEL" | "BALANCED" | "HIGH_SUGAR_OR_OIL" | string;
+  hidden_flags: string[];
+  indian_swap: string;
+  coach_note: string;
+  language_code: string;
+  created_at: string;
+}
+
+export interface DictationJournal {
+  id: number;
+  transcript: string;
+  recovery_score: number;
+  muscle_focus: string;
+  coach_takeaway: string;
+  language_code: string;
+  created_at: string;
+}
+
+export interface ClonedVoice {
+  voice_id: string;
+  name: string;
+  language: string;
+  gender: string;
+}
+
+export interface NextTarget {
+  exercise: string;
+  current: string;
+  next_target: string;
+}
+
 export interface DashboardSnapshot {
   workout_logs: WorkoutLog[];
   plans: FitnessPlan[];
   wakeup_calls: WakeupCall[];
   prism_checks: PrismCheck[];
+  meal_scans?: MealScan[];
+  dictation_journals?: DictationJournal[];
   integrations?: {
     sarvam_configured: boolean;
     spokiva_telephony_configured: boolean;
@@ -122,6 +163,7 @@ export async function postWakeupCall(payload: {
   goal: string;
   language_code: string;
   use_pstn?: boolean;
+  cloned_voice_id?: string | null;
 }) {
   const res = await fetch(`${API_BASE}/api/wakeup/trigger`, {
     method: "POST",
@@ -152,6 +194,56 @@ export async function uploadPlanDocument(formData: FormData) {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.detail || "Document AI upload failed");
   }
+  return res.json();
+}
+
+export async function postMealScan(formData: FormData) {
+  const res = await fetch(`${API_BASE}/api/nutrition/scan`, {
+    method: "POST",
+    body: formData,
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Token Factory Meal Scan failed");
+  }
+  return res.json();
+}
+
+export async function postDictateJournal(formData: FormData) {
+  const res = await fetch(`${API_BASE}/api/coach/dictate-journal`, {
+    method: "POST",
+    body: formData,
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Sarvam Dictate journal failed");
+  }
+  return res.json();
+}
+
+export async function fetchClonedVoices(): Promise<{ voices: ClonedVoice[] }> {
+  const res = await fetch(`${API_BASE}/api/voices`, { cache: "no-store" });
+  if (!res.ok) return { voices: [] };
+  return res.json();
+}
+
+export async function postCloneVoice(formData: FormData) {
+  const res = await fetch(`${API_BASE}/api/voices/clone`, {
+    method: "POST",
+    body: formData,
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Voice cloning failed");
+  }
+  return res.json();
+}
+
+export async function deleteClonedVoice(voiceId: string) {
+  const res = await fetch(`${API_BASE}/api/voices/${voiceId}`, {
+    method: "DELETE",
+  });
+  if (!res.ok) throw new Error("Failed to remove voice profile");
   return res.json();
 }
 

@@ -40,9 +40,10 @@ LANGUAGE_SPEAKER_MAP = {
     "ta-IN": ("aravind_ta_ads", "bulbul:v4-flash"),
     "te-IN": ("tarun_te_narration", "bulbul:v4-flash"),
     "kn-IN": ("chetan_kn_conversation", "bulbul:v4-flash"),
-    "ml-IN": ("shubh", "bulbul:v3"),
+    "ml-IN": ("midhun_ml_companion", "bulbul:v4-flash"),
     "bn-IN": ("arnab_bn_conversation", "bulbul:v4-flash"),
     "pa-IN": ("anand_pa_conversation", "bulbul:v4-flash"),
+    "od-IN": ("debasish_or_narration", "bulbul:v4-flash"),
 }
 
 
@@ -56,6 +57,19 @@ class SarvamService:
         self.api_key = key
         self.client = SarvamAI(api_subscription_key=key)
 
+    @staticmethod
+    def _audio_mime(filename: str) -> str:
+        ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else "webm"
+        return {
+            "wav": "audio/wav",
+            "mp3": "audio/mpeg",
+            "ogg": "audio/ogg",
+            "m4a": "audio/mp4",
+            "mp4": "audio/mp4",
+            "flac": "audio/flac",
+            "webm": "audio/webm",
+        }.get(ext, "audio/webm")
+
     def transcribe_gym_audio(
         self,
         audio_bytes: bytes,
@@ -64,17 +78,7 @@ class SarvamService:
         mode: str = "codemix",
     ) -> dict[str, Any]:
         """Transcribe Hinglish / Indian-language gym speech using Saaras v4."""
-        ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else "webm"
-        mime_map = {
-            "wav": "audio/wav",
-            "mp3": "audio/mpeg",
-            "ogg": "audio/ogg",
-            "m4a": "audio/mp4",
-            "mp4": "audio/mp4",
-            "flac": "audio/flac",
-            "webm": "audio/webm",
-        }
-        content_type = mime_map.get(ext, "audio/webm")
+        content_type = self._audio_mime(filename)
         response = self.client.speech_to_text.transcribe(
             file=(filename, audio_bytes, content_type),
             model="saaras:v4",
@@ -100,6 +104,7 @@ class SarvamService:
             "ml-IN": "Natural conversational Malayalam mixed with simple fitness terms (in clean Malayalam script).",
             "bn-IN": "Natural conversational Bengali mixed with simple fitness terms (in clean Bengali script).",
             "pa-IN": "Natural conversational Punjabi mixed with simple fitness terms (in clean Gurmukhi script).",
+            "od-IN": "Natural conversational Odia mixed with simple everyday fitness terms (in clean Odia script).",
         }.get(language_code, f"Natural conversational tone suitable for {language_code}.")
 
     def run_coach_turn(
@@ -367,18 +372,219 @@ class SarvamService:
         target_language_code: str,
         source_language_code: str = "auto",
     ) -> dict[str, Any]:
-        """Translate workout summaries or meal plans across Indian languages with Mayura."""
-        resp = self.client.text.translate(
-            input=text,
-            source_language_code=source_language_code,
-            target_language_code=target_language_code,
-            model="mayura:v1",
-            mode="modern-colloquial",
-        )
+        """Translate workout summaries or meal plans across all Indian languages with Mayura / Sarvam Translate."""
+        if target_language_code in {"od-IN", "or-IN", "as-IN"}:
+            resp = self.client.text.translate(
+                input=text,
+                source_language_code="en-IN" if source_language_code == "auto" else source_language_code,
+                target_language_code="od-IN" if target_language_code == "or-IN" else target_language_code,
+                model="sarvam-translate:v1",
+            )
+            used_model = "sarvam-translate:v1"
+        else:
+            resp = self.client.text.translate(
+                input=text,
+                source_language_code=source_language_code,
+                target_language_code=target_language_code,
+                model="mayura:v1",
+                mode="modern-colloquial",
+            )
+            used_model = "mayura:v1"
         return {
             "translated_text": getattr(resp, "translated_text", text),
             "target_language_code": target_language_code,
-            "model": "mayura:v1",
+            "model": used_model,
+        }
+
+    def scan_meal_nutrition(
+        self,
+        image_bytes: bytes,
+        mime_type: str = "image/jpeg",
+        language_code: str = "hi-IN",
+        note: str = "",
+    ) -> dict[str, Any]:
+        """Analyze Indian meal plate or packaged nutrition label via Sarvam Token Factory (glm5.3-flash Vision)."""
+        b64_img = base64.b64encode(image_bytes).decode("ascii")
+        lang_hint = self._language_style_hint(language_code)
+        system_prompt = (
+            "You are AkhadaAI Nutrition Vision Coach powered by Sarvam Token Factory. "
+            "Inspect the meal plate or packaged food label image carefully and estimate honest nutrition macros. "
+            "Respond ONLY with valid JSON matching this schema:\n"
+            "{\n"
+            '  "dish_name": string,\n'
+            '  "calories_est": integer,\n'
+            '  "protein_g": number,\n'
+            '  "carbs_g": number,\n'
+            '  "fat_g": number,\n'
+            '  "sugar_g": number,\n'
+            '  "health_verdict": "CLEAN_FUEL" | "BALANCED" | "HIGH_SUGAR_OR_OIL",\n'
+            '  "hidden_flags": [string],\n'
+            '  "indian_swap": string,\n'
+            '  "coach_note": string (1-2 energetic sentences in ' + lang_hint + ")\n"
+            "}"
+        )
+        user_content: list[dict[str, Any]] = [
+            {
+                "type": "text",
+                "text": (
+                    f"Analyze this meal or nutrition label for an Indian gym-goer. "
+                    f"Extra note: {note or 'Post-workout / daily diet check.'}"
+                ),
+            },
+            {
+                "type": "image_url",
+                "image_url": {"url": f"data:{mime_type};base64,{b64_img}"},
+            },
+        ]
+        resp = self.client.chat.completions_v2(
+            model="glm5.3-flash",
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_content},
+            ],
+            temperature=0.2,
+            max_tokens=500,
+            response_format={"type": "json_object"},
+        )
+        parsed = self._safe_json(resp.choices[0].message.content or "{}")
+        return {
+            "dish_name": str(parsed.get("dish_name") or "Indian Meal Plate"),
+            "calories_est": int(parsed.get("calories_est") or 0),
+            "protein_g": float(parsed.get("protein_g") or 0),
+            "carbs_g": float(parsed.get("carbs_g") or 0),
+            "fat_g": float(parsed.get("fat_g") or 0),
+            "sugar_g": float(parsed.get("sugar_g") or 0),
+            "health_verdict": str(parsed.get("health_verdict") or "BALANCED"),
+            "hidden_flags": [str(x) for x in (parsed.get("hidden_flags") or [])[:4]],
+            "indian_swap": str(parsed.get("indian_swap") or "Add 150g paneer/curd for higher protein satiety."),
+            "coach_note": str(
+                parsed.get("coach_note")
+                or "Accha choice hai! Protein intake strong rakho aur paani peete raho."
+            ),
+            "model": "glm5.3-flash (Token Factory)",
+        }
+
+    def dictate_workout_journal(
+        self,
+        audio_bytes: bytes,
+        filename: str = "journal.webm",
+        language_code: str = "hi-IN",
+    ) -> dict[str, Any]:
+        """Transcribe long-form workout/recovery journal via Sarvam Dictate and summarize readiness."""
+        content_type = self._audio_mime(filename)
+        dictate_lang = "en-IN" if language_code == "en-IN" else (
+            language_code if language_code in {"hi-IN", "bn-IN", "gu-IN", "kn-IN", "ml-IN", "mr-IN", "od-IN", "pa-IN", "ta-IN", "te-IN"} else "hi-IN"
+        )
+        dr = self.client.dictate.transcribe(
+            file=(filename, audio_bytes, content_type),
+            language_code=dictate_lang,
+        )
+        transcript = (getattr(dr, "transcript", "") or "").strip()
+        if not transcript:
+            return {
+                "transcript": "",
+                "recovery_score": 7,
+                "muscle_focus": "General Recovery",
+                "coach_takeaway": "Could not detect speech in recording.",
+                "models": ["sarvam-dictate", "sarvam-105b-conversations"],
+            }
+
+        lang_hint = self._language_style_hint(language_code)
+        summary_resp = self.client.chat.completions_v2(
+            model="sarvam-105b-conversations",
+            messages=[
+                {
+                    "role": "system",
+                    "content": (
+                        "Summarize this gym athlete's dictated workout & recovery journal. Respond ONLY with JSON: "
+                        '{"recovery_score": integer (1-10), "muscle_focus": string, '
+                        f'"coach_takeaway": string (short 1-2 sentence recovery tip in {lang_hint})}}.'
+                    ),
+                },
+                {"role": "user", "content": transcript[:4000]},
+            ],
+            temperature=0.3,
+            max_tokens=220,
+            response_format={"type": "json_object"},
+        )
+        parsed = self._safe_json(summary_resp.choices[0].message.content or "{}")
+        return {
+            "transcript": transcript,
+            "recovery_score": max(1, min(10, int(parsed.get("recovery_score") or 8))),
+            "muscle_focus": str(parsed.get("muscle_focus") or "Strength & Mobility"),
+            "coach_takeaway": str(
+                parsed.get("coach_takeaway")
+                or "Badhiya reflection! Aaj hydration aur 7-8 ghante neend par focus rakho."
+            ),
+            "models": ["sarvam-dictate", "sarvam-105b-conversations"],
+        }
+
+    def list_cloned_voices(self) -> list[dict[str, Any]]:
+        """List custom trainer/self voices from Sarvam Content Studio Voice Cloning."""
+        resp = self.client.voice_cloning.list_voices()
+        data = getattr(resp, "data", None)
+        voices = getattr(data, "voices", None) or []
+        return [
+            {
+                "voice_id": str(getattr(v, "voice_id", "") or getattr(v, "id", "")),
+                "name": str(getattr(v, "name", "Custom Coach")),
+                "language": str(getattr(v, "language", "hi-IN")),
+                "gender": str(getattr(v, "gender", "male")),
+            }
+            for v in voices
+        ]
+
+    def create_cloned_voice(
+        self,
+        audio_bytes: bytes,
+        filename: str,
+        name: str,
+        language_code: str = "hi-IN",
+        gender: str = "male",
+    ) -> dict[str, Any]:
+        """Register a custom gym-coach voice profile in Sarvam Content Studio."""
+        content_type = self._audio_mime(filename)
+        resp = self.client.voice_cloning.create_voice(
+            file=(filename, audio_bytes, content_type),
+            name=name,
+            language=language_code,
+            style="conversational",
+            gender="female" if gender == "female" else "male",
+            remove_background_noise=True,
+        )
+        data = getattr(resp, "data", resp)
+        voice_id = str(getattr(data, "voice_id", "") or getattr(data, "id", ""))
+        return {
+            "voice_id": voice_id,
+            "name": name,
+            "language": language_code,
+            "gender": gender,
+            "model": "sarvam-content-studio-voice-clone",
+        }
+
+    def delete_cloned_voice(self, voice_id: str) -> None:
+        self.client.voice_cloning.delete_voice(voice_id=voice_id)
+
+    def synthesize_cloned_speech(
+        self,
+        text: str,
+        voice_id: str,
+        language_code: str = "hi-IN",
+    ) -> dict[str, Any]:
+        """Synthesize wake-up/coach audio using a cloned Content Studio voice profile."""
+        resp = self.client.voice_cloning.convert(
+            text=text,
+            voice_id=voice_id,
+            language_code=language_code if language_code in LANGUAGE_SPEAKER_MAP else "hi-IN",
+            output_audio_codec="mp3",
+        )
+        b64_audio = "".join(getattr(resp, "audios", None) or []) or str(getattr(resp, "audio", "") or "")
+        return {
+            "audio_base64": b64_audio,
+            "audio_bytes": base64.b64decode(b64_audio) if b64_audio else b"",
+            "content_type": "audio/mpeg",
+            "speaker": f"clone:{voice_id[:8]}",
+            "model": "content-studio-voice-clone",
         }
 
     def generate_wakeup_script(

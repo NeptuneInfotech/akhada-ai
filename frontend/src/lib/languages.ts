@@ -168,7 +168,7 @@ export const LANGUAGE_PACKS: Record<string, LanguagePack> = {
   "ml-IN": {
     code: "ml-IN",
     label: "Malayalam",
-    speaker: "shubh (bulbul:v3)",
+    speaker: "midhun_ml_companion",
     sankalpTitle: "ഇന്നത്തെ പ്രതിജ്ഞ:",
     sankalpSubtitle:
       "Spokiva വേക്ക്-അപ്പ് കോൾ, ജിമ്മിൽ voice logging, ഒപ്പം ഓരോ ഒഴികഴിവിനും Sarvam Prism പരിശോധനയും.",
@@ -229,6 +229,28 @@ export const LANGUAGE_PACKS: Record<string, LanguagePack> = {
       "ਬਾਹਰ ਮੀਂਹ ਪੈ ਰਿਹਾ ਹੈ, ਅੱਜ ਜਿੰਮ ਛੱਡ ਦੇਵਾਂ?",
       "2 ਗੁਲਾਬ ਜਾਮੁਨ ਤੇ ਸਮੋਸਾ ਖਾ ਲਵਾਂ?",
       "102 ਬੁਖਾਰ ਤੇ ਸਰੀਰ ਦਰਦ ਹੈ, ਆਰਾਮ ਕਰਨਾ ਚਾਹੀਦਾ?",
+    ],
+  },
+  "od-IN": {
+    code: "od-IN",
+    label: "Odia",
+    speaker: "debasish_or_narration",
+    sankalpTitle: "ଆଜିର ସଂକଳ୍ପ:",
+    sankalpSubtitle:
+      "Spokiva ସକାଳର କଲ୍, ଜିମ୍‌ରେ voice logging, ଏବଂ ପ୍ରତିଟି ବାହାନାରେ Sarvam Prism ଯାଞ୍ଚ।",
+    coachGreeting:
+      "ନମସ୍କାର ଚାମ୍ପିଅନ୍! ଆଜିର ପ୍ରଥମ ସେଟ୍ କହି log କରନ୍ତୁ — ମୁଁ rest timer ଓ ପରବର୍ତ୍ତୀ ସେଟ୍ ଗାଇଡ୍ କରିବି।",
+    inputPlaceholder:
+      "ସେଟ୍ କିମ୍ବା ଖାଦ୍ୟ ଲେଖନ୍ତୁ (ଯେପରି Bench press 60kg 10 reps done)...",
+    quickPrompts: [
+      "Bench press 60kg 10 reps ସରିଲା!",
+      "Squats 80kg ର 3 sets ପୂରା ହେଲା",
+      "150g ପନିର ଏବଂ 2 ରୁଟି ଖାଇଲି",
+    ],
+    excusePresets: [
+      "ବାହାରେ ବର୍ଷା ହେଉଛି, ଆଜି ଜିମ୍ ଯିବି କି ନାହିଁ?",
+      "2ଟା ଗୁଲାବ ଜାମୁନ ଓ ସିଙ୍ଗଡା ଖାଇବି କି?",
+      "102 ଜ୍ୱର ଓ ଦେହ ଦରଜ ଅଛି, ବିଶ୍ରାମ ନେବି କି?",
     ],
   },
 };

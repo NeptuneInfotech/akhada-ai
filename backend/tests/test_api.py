@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 from app.config import get_settings
 from app.db import init_db
 from app.main import app
-from app.routers import coach, judge, plans, wakeup
+from app.routers import coach, judge, nutrition, plans, voices, wakeup
 
 
 class FakeSarvamService:
@@ -56,14 +56,57 @@ class FakeSarvamService:
                 "indian_meal_highlights": ["150g Paneer Bhurji", "3 Boiled Eggs"],
                 "summary": "Balanced Push Day + high protein Indian diet.",
             },
-            "models": ["sarvam-vision-v1", "sarvam-105b"],
+            "models": ["sarvam-vision-v1", "sarvam-105b-conversations"],
         }
 
     def generate_wakeup_script(self, user_name: str, goal: str, language_code: str = "hi-IN"):
         return f"Uth ja {user_name}! Aaj {goal} ka din hai, bed chhod aur gym pahunch!"
 
     def translate_text(self, text: str, target_language_code: str, source_language_code: str = "auto"):
-        return {"translated_text": f"[{target_language_code}] {text}", "target_language_code": target_language_code, "model": "mayura:v1"}
+        model = "sarvam-translate:v1" if target_language_code in {"od-IN", "as-IN"} else "mayura:v1"
+        return {"translated_text": f"[{target_language_code}] {text}", "target_language_code": target_language_code, "model": model}
+
+    def scan_meal_nutrition(self, image_bytes: bytes, mime_type: str = "image/jpeg", language_code: str = "hi-IN", note: str = ""):
+        return {
+            "dish_name": "Paneer Bhurji & 2 Multigrain Roti",
+            "calories_est": 540,
+            "protein_g": 32.0,
+            "carbs_g": 46.0,
+            "fat_g": 22.0,
+            "sugar_g": 3.0,
+            "health_verdict": "CLEAN_FUEL",
+            "hidden_flags": [],
+            "indian_swap": "Pair with cucumber raita for probiotics.",
+            "coach_note": f"[{language_code}] Solid 32g protein fuel! Keep hydration high.",
+            "model": "glm5.3-flash (Token Factory)",
+        }
+
+    def dictate_workout_journal(self, audio_bytes: bytes, filename: str = "journal.webm", language_code: str = "hi-IN"):
+        return {
+            "transcript": "Hit 60kg bench smoothly today, slight shoulder tightness, slept 7 hours.",
+            "recovery_score": 8,
+            "muscle_focus": "Chest & Anterior Delts",
+            "coach_takeaway": f"[{language_code}] Good recovery! Do 5 min band pull-aparts tomorrow.",
+            "models": ["sarvam-dictate", "sarvam-105b-conversations"],
+        }
+
+    def list_cloned_voices(self):
+        return [{"voice_id": "vc_demo_1", "name": "Trainer Jayesh", "language": "hi-IN", "gender": "male"}]
+
+    def create_cloned_voice(self, audio_bytes: bytes, filename: str, name: str, language_code: str = "hi-IN", gender: str = "male"):
+        return {"voice_id": "vc_new_99", "name": name, "language": language_code, "gender": gender, "model": "sarvam-content-studio-voice-clone"}
+
+    def delete_cloned_voice(self, voice_id: str):
+        return None
+
+    def synthesize_cloned_speech(self, text: str, voice_id: str, language_code: str = "hi-IN"):
+        return {
+            "audio_base64": "Q0xPTkU=",
+            "audio_bytes": b"CLONE",
+            "content_type": "audio/mpeg",
+            "speaker": f"clone:{voice_id[:8]}",
+            "model": "content-studio-voice-clone",
+        }
 
 
 def _client(tmp_path):
@@ -80,6 +123,8 @@ def _client(tmp_path):
     app.dependency_overrides[judge.get_sarvam] = lambda: fake
     app.dependency_overrides[plans.get_sarvam] = lambda: fake
     app.dependency_overrides[wakeup.get_sarvam] = lambda: fake
+    app.dependency_overrides[nutrition.get_sarvam] = lambda: fake
+    app.dependency_overrides[voices.get_sarvam] = lambda: fake
     return TestClient(app)
 
 
@@ -88,7 +133,9 @@ def test_health_and_coach_text_turn(tmp_path):
     res = client.get("/health")
     assert res.status_code == 200
     assert res.json()["service"] == "akhada-ai"
-    assert len(res.json()["supported_languages"]) == 10
+    assert len(res.json()["supported_languages"]) == 11
+    assert "od-IN" in res.json()["supported_languages"]
+    assert len(res.json()["sarvam_products"]) == 9
 
     turn = client.post("/api/coach/text-turn", json={"text": "Bench press 60kg 10 reps done", "language_code": "hi-IN"})
     assert turn.status_code == 200
@@ -221,5 +268,102 @@ def test_input_validation_and_language_forwarding(tmp_path):
     gu_judge = client.post("/api/judge", json={"dilemma": "Rain outside, skip?", "language_code": "gu-IN"})
     assert gu_judge.status_code == 200
     assert gu_judge.json()["check"]["coach_roast"].startswith("[gu-IN]")
+
+
+def test_token_factory_meal_vision_and_odia_translation(tmp_path):
+    client = _client(tmp_path)
+
+    bad = client.post(
+        "/api/nutrition/scan",
+        files={"file": ("meal.txt", b"not an image", "text/plain")},
+        data={"language_code": "od-IN"},
+    )
+    assert bad.status_code == 400
+
+    scan = client.post(
+        "/api/nutrition/scan",
+        files={"file": ("thali.jpg", b"\xff\xd8\xffmockjpeg", "image/jpeg")},
+        data={"language_code": "od-IN", "note": "Post-workout dinner"},
+    )
+    assert scan.status_code == 200
+    body = scan.json()
+    assert body["scan"]["protein_g"] == 32.0
+    assert body["scan"]["health_verdict"] == "CLEAN_FUEL"
+    assert body["model"] == "glm5.3-flash (Token Factory)"
+
+    tr = client.post(
+        "/api/coach/translate",
+        json={"text": "4 sets Bench Press complete", "target_language_code": "od-IN"},
+    )
+    assert tr.status_code == 200
+    assert tr.json()["model"] == "sarvam-translate:v1"
+
+
+def test_sarvam_dictate_journal_and_progressive_overload(tmp_path):
+    client = _client(tmp_path)
+
+    # First and second bench sets unlock +2.5kg progressive overload target
+    t1 = client.post("/api/coach/text-turn", json={"text": "Bench press 60kg 10 reps", "language_code": "hi-IN"})
+    t2 = client.post("/api/coach/text-turn", json={"text": "Bench press 60kg 10 reps", "language_code": "hi-IN"})
+    assert t1.status_code == 200
+    assert t2.status_code == 200
+    assert "+2.5kg PR" in t2.json()["next_target"]["next_target"]
+
+    bad_audio = client.post(
+        "/api/coach/dictate-journal",
+        files={"audio": ("tiny.webm", b"abc", "audio/webm")},
+        data={"language_code": "hi-IN"},
+    )
+    assert bad_audio.status_code == 400
+
+    good_audio = client.post(
+        "/api/coach/dictate-journal",
+        files={"audio": ("journal.webm", b"WEBM" * 200, "audio/webm")},
+        data={"language_code": "hi-IN"},
+    )
+    assert good_audio.status_code == 200
+    assert good_audio.json()["journal"]["recovery_score"] == 8
+    assert "sarvam-dictate" in good_audio.json()["models"]
+
+
+def test_content_studio_voice_cloning_and_consent_guard(tmp_path):
+    client = _client(tmp_path)
+
+    no_consent = client.post(
+        "/api/voices/clone",
+        files={"audio": ("coach.wav", b"RIFF" * 300, "audio/wav")},
+        data={"name": "Coach Raj", "language_code": "hi-IN", "consent_confirmed": "false"},
+    )
+    assert no_consent.status_code == 400
+
+    created = client.post(
+        "/api/voices/clone",
+        files={"audio": ("coach.wav", b"RIFF" * 300, "audio/wav")},
+        data={"name": "Coach Raj", "language_code": "hi-IN", "consent_confirmed": "true"},
+    )
+    assert created.status_code == 200
+    assert created.json()["voice"]["voice_id"] == "vc_new_99"
+
+    listed = client.get("/api/voices")
+    assert listed.status_code == 200
+    assert len(listed.json()["voices"]) == 1
+
+    cloned_wakeup = client.post(
+        "/api/wakeup/trigger",
+        json={
+            "user_name": "Jayesh",
+            "phone_number": "+919876543210",
+            "scheduled_time": "06:30",
+            "goal": "Leg Day",
+            "cloned_voice_id": "vc_new_99",
+        },
+    )
+    assert cloned_wakeup.status_code == 200
+    assert cloned_wakeup.json()["speaker"].startswith("clone:")
+
+    deleted = client.delete("/api/voices/vc_new_99")
+    assert deleted.status_code == 200
+    assert deleted.json()["deleted"] is True
+
 
 

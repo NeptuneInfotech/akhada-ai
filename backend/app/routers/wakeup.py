@@ -28,6 +28,7 @@ class WakeupRequest(BaseModel):
     goal: str = "Push Day & 30m Cardio"
     language_code: str = "hi-IN"
     use_pstn: bool = True
+    cloned_voice_id: str | None = None
 
 
 @router.get("")
@@ -69,7 +70,15 @@ def trigger_wakeup_call(req: WakeupRequest, sarvam: SarvamService = Depends(get_
         use_pstn=req.use_pstn,
         spokiva_calls_today=count_spokiva_calls_today(),
     )
-    tts = sarvam.synthesize_speech(script, language_code=req.language_code)
+    tts = None
+    if req.cloned_voice_id:
+        try:
+            tts = sarvam.synthesize_cloned_speech(script, voice_id=req.cloned_voice_id, language_code=req.language_code)
+        except Exception:
+            tts = None
+    if not tts or not tts.get("audio_base64"):
+        tts = sarvam.synthesize_speech(script, language_code=req.language_code)
+
     saved = insert_wakeup_call(
         user_name=user_name,
         phone_number=phone,

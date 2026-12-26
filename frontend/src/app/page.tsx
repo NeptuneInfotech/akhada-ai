@@ -182,10 +182,17 @@ export default function HomePage() {
             <HandsFreeCoach
               languageCode={languageCode}
               logs={snapshot.workout_logs}
+              journals={snapshot.dictation_journals || []}
               onNewLog={(log) =>
                 setSnapshot((s) => ({
                   ...s,
                   workout_logs: [log, ...s.workout_logs],
+                }))
+              }
+              onNewJournal={(journal) =>
+                setSnapshot((s) => ({
+                  ...s,
+                  dictation_journals: [journal, ...(s.dictation_journals || [])],
                 }))
               }
             />
@@ -195,8 +202,15 @@ export default function HomePage() {
             <PlanUploader
               languageCode={languageCode}
               plans={snapshot.plans}
+              mealScans={snapshot.meal_scans || []}
               onPlanUploaded={(plan) =>
                 setSnapshot((s) => ({ ...s, plans: [plan, ...s.plans] }))
+              }
+              onMealScanned={(scan) =>
+                setSnapshot((s) => ({
+                  ...s,
+                  meal_scans: [scan, ...(s.meal_scans || [])],
+                }))
               }
             />
             <PrismJudgeWidget
@@ -217,7 +231,8 @@ export default function HomePage() {
       <footer className="border-t border-slate-200 bg-white py-4 text-center text-xs text-[#6E6E6E]">
         Built by <strong className="text-[#1A1A1A]">NeptuneInfotech</strong> for
         Sarvam Year-End Hackathon 2026 · Powered by Sarvam AI (Saaras v4,
-        105B, Bulbul v4, Prism, Document AI, Mayura) +{" "}
+        105B, Token Factory, Bulbul v4, Dictate, Prism, Document AI, Mayura,
+        Content Studio) +{" "}
         <strong className="text-[#7C3AED]">Spokiva Voice AI</strong>
       </footer>
     </div>
