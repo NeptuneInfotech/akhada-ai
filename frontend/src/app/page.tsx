@@ -57,14 +57,13 @@ export default function HomePage() {
     mealScans.reduce((acc, m) => acc + (m.calories_est || 0), 0)
   );
   const targetProtein = snapshot.plans[0]?.parsed?.daily_protein_g || 120;
-  const targetCalories = snapshot.plans[0]?.parsed?.daily_calories || 2200;
   const proteinPct = Math.min(
     100,
     Math.round((totalProtein / Math.max(1, targetProtein)) * 100)
   );
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8F7FC]">
+    <div className="min-h-screen flex flex-col bg-[#F8F7FC] overflow-x-hidden">
       {/* Clean White AstroDisha Light Header */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
@@ -118,7 +117,7 @@ export default function HomePage() {
               value={languageCode}
               onChange={(e) => setLanguageCode(e.target.value)}
               aria-label="Select coaching language"
-              className="rounded-xl bg-[#F8F7FC] border border-slate-200 hover:border-[#7C3AED] px-3.5 py-1.5 text-xs font-semibold text-[#1A1A1A] focus:outline-none focus:border-[#7C3AED] cursor-pointer"
+              className="rounded-xl bg-[#F8F7FC] border border-slate-200 hover:border-[#7C3AED] px-3 py-1.5 text-xs font-semibold text-[#1A1A1A] focus:outline-none focus:border-[#7C3AED] cursor-pointer max-w-[145px] sm:max-w-none"
             >
               {LANGUAGE_LIST.map((l) => (
                 <option key={l.code} value={l.code}>
@@ -142,7 +141,7 @@ export default function HomePage() {
 
       {/* Compact Single-Row Sankalp, Macro Target & Live Metrics Bar */}
       <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-4 space-y-2.5">
-        <div className="astro-card rounded-2xl px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="astro-card rounded-2xl px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="text-xs sm:text-sm min-w-0">
             <span className="font-bold text-[#7C3AED]">
               {langPack.sankalpTitle}
@@ -150,20 +149,20 @@ export default function HomePage() {
             <span className="text-[#6E6E6E]">{langPack.sankalpSubtitle}</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EDE7FB] text-[#6D28D9] text-xs font-semibold whitespace-nowrap">
-              <Dumbbell className="h-3.5 w-3.5" />
+          <div className="w-full lg:w-auto flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#EDE7FB] text-[#6D28D9] text-xs font-semibold">
+              <Dumbbell className="h-3.5 w-3.5 shrink-0" />
               {snapshot.workout_logs.length} Sets
             </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200/60 text-xs font-semibold whitespace-nowrap">
-              <Flame className="h-3.5 w-3.5" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200/60 text-xs font-semibold">
+              <Flame className="h-3.5 w-3.5 shrink-0" />
               {totalKcal} kcal burned
             </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/60 text-xs font-semibold whitespace-nowrap">
-              <Utensils className="h-3.5 w-3.5" />
-              {totalProtein}/{targetProtein}g protein · {mealCalories}/{targetCalories} kcal
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/60 text-xs font-semibold">
+              <Utensils className="h-3.5 w-3.5 shrink-0" />
+              {totalProtein}/{targetProtein}g Protein · {mealCalories} kcal
             </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F8F7FC] border border-slate-200 text-[#1A1A1A] text-xs font-semibold whitespace-nowrap">
+            <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F8F7FC] border border-slate-200 text-[#1A1A1A] text-xs font-semibold">
               <Sparkles className="h-3.5 w-3.5 text-[#7C3AED]" />
               {langPack.label}
             </span>
@@ -178,22 +177,22 @@ export default function HomePage() {
 
         {/* Stranger-Test 3-Step Quick-Start Pill + Macro Progress */}
         {showGuide && (
-          <div className="rounded-xl bg-white border border-slate-200/90 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#6E6E6E]">
-            <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <div className="relative rounded-xl bg-white border border-slate-200/90 px-4 py-2.5 pr-9 sm:pr-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#6E6E6E]">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-1 sm:gap-2 min-w-0">
               <span className="inline-flex items-center gap-1 font-bold text-[#7C3AED]">
                 <Compass className="h-3.5 w-3.5" />
                 Quick Start:
               </span>
               <span>
-                <strong className="text-[#1A1A1A]">1.</strong> Pick your language (11 Indian languages)
+                <strong className="text-[#1A1A1A]">1.</strong> Pick language (top right)
               </span>
-              <span className="text-slate-300">→</span>
+              <span className="hidden sm:inline text-slate-300">→</span>
               <span>
-                <strong className="text-[#1A1A1A]">2.</strong> Tap Coach mic or preset set below
+                <strong className="text-[#1A1A1A]">2.</strong> Tap Voice Coach mic or preset set
               </span>
-              <span className="text-slate-300">→</span>
+              <span className="hidden sm:inline text-slate-300">→</span>
               <span>
-                <strong className="text-[#1A1A1A]">3.</strong> Scan meal plate or trigger live phone call
+                <strong className="text-[#1A1A1A]">3.</strong> Scan meal photo or trigger wake-up call
               </span>
               <span className="hidden xl:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EDE7FB] text-[#6D28D9] font-semibold">
                 Cowork MCP: /mcp
@@ -215,7 +214,7 @@ export default function HomePage() {
                 type="button"
                 onClick={() => setShowGuide(false)}
                 aria-label="Dismiss quick start guide"
-                className="p-1 rounded-lg hover:bg-slate-100 text-[#6E6E6E] cursor-pointer"
+                className="absolute top-2.5 right-2.5 sm:static p-1 rounded-lg hover:bg-slate-100 text-[#6E6E6E] cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -223,36 +222,36 @@ export default function HomePage() {
           </div>
         )}
 
-        {/* Mobile Quick-Jump Navigation Pills */}
-        <div className="flex lg:hidden items-center gap-2 overflow-x-auto pb-0.5 text-xs font-semibold">
-          <a
-            href="#wakeup"
-            className="px-3 py-1.5 rounded-full bg-white border border-slate-200 text-[#1A1A1A] whitespace-nowrap"
-          >
-            Wake-Up Call
-          </a>
+        {/* Mobile Quick-Jump 2x2 Grid (No Horizontal Overflow/Scrollbar) */}
+        <div className="grid grid-cols-2 gap-2 lg:hidden text-xs font-semibold text-center">
           <a
             href="#coach"
-            className="px-3 py-1.5 rounded-full bg-[#EDE7FB] text-[#6D28D9] whitespace-nowrap"
+            className="px-3 py-2 rounded-xl bg-[#EDE7FB] text-[#6D28D9] truncate"
           >
             Voice Coach
           </a>
           <a
+            href="#wakeup"
+            className="px-3 py-2 rounded-xl bg-white border border-slate-200 text-[#1A1A1A] truncate"
+          >
+            Wake-Up Call
+          </a>
+          <a
             href="#plans"
-            className="px-3 py-1.5 rounded-full bg-white border border-slate-200 text-[#1A1A1A] whitespace-nowrap"
+            className="px-3 py-2 rounded-xl bg-white border border-slate-200 text-[#1A1A1A] truncate"
           >
             Meal &amp; Plan Scan
           </a>
           <a
             href="#judge"
-            className="px-3 py-1.5 rounded-full bg-white border border-slate-200 text-[#1A1A1A] whitespace-nowrap"
+            className="px-3 py-2 rounded-xl bg-white border border-slate-200 text-[#1A1A1A] truncate"
           >
             Excuse Judge
           </a>
         </div>
       </div>
 
-      {/* Equal-Height 3-Column SaaS Dashboard Grid */}
+      {/* Equal-Height 3-Column SaaS Dashboard Grid (Voice Coach First on Mobile) */}
       <main className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-4 flex-1">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
           <div id="wakeup" className="lg:col-span-4 flex scroll-mt-20">
@@ -279,7 +278,7 @@ export default function HomePage() {
             />
           </div>
 
-          <div id="coach" className="lg:col-span-4 flex scroll-mt-20">
+          <div id="coach" className="order-first lg:order-none lg:col-span-4 flex scroll-mt-20">
             <HandsFreeCoach
               languageCode={languageCode}
               logs={snapshot.workout_logs}
