@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import {
   Plus_Jakarta_Sans,
   JetBrains_Mono,
@@ -24,10 +24,26 @@ const devanagari = Noto_Sans_Devanagari({
   weight: ["400", "600"],
 });
 
+export const viewport: Viewport = {
+  themeColor: "#7C3AED",
+  width: "device-width",
+  initialScale: 1,
+};
+
 export const metadata: Metadata = {
-  title: "AkhadaAI — Voice-First Hinglish AI Gym & Accountability Coach",
+  title: "AkhadaAI — Voice-First Indian AI Gym & Accountability Coach",
   description:
-    "Built by NeptuneInfotech for the Sarvam Year-End Hackathon (Resolution 02: Hit the Gym). Powered by Sarvam AI & Spokiva Voice AI.",
+    "Built by NeptuneInfotech for the Sarvam Year-End Hackathon (Resolution 02: Hit the Gym). Powered by 11 Sarvam AI Products & Spokiva Voice AI.",
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "AkhadaAI",
+  },
+  icons: {
+    icon: "/icon-192.png",
+    apple: "/apple-touch-icon.png",
+  },
 };
 
 export default function RootLayout({

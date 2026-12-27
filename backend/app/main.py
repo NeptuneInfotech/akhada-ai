@@ -13,7 +13,7 @@ from app.db import (
     list_wakeup_calls,
     list_workout_logs,
 )
-from app.routers import coach, judge, nutrition, plans, voices, wakeup
+from app.routers import coach, cowork_mcp, judge, nutrition, plans, samvaad, voices, wakeup
 from app.services.sarvam_client import LANGUAGE_SPEAKER_MAP
 
 
@@ -26,7 +26,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     title="AkhadaAI API",
     description="Voice-First Multilingual Indian AI Gym & Accountability Coach powered by Sarvam AI & Spokiva Voice AI",
-    version="0.3.0",
+    version="0.4.0",
     lifespan=lifespan,
 )
 
@@ -45,6 +45,8 @@ app.include_router(judge.router)
 app.include_router(wakeup.router)
 app.include_router(nutrition.router)
 app.include_router(voices.router)
+app.include_router(cowork_mcp.router)
+app.include_router(samvaad.router)
 
 
 @app.get("/health")
@@ -69,6 +71,8 @@ def health():
             "Document AI (sarvam-vision-v1)",
             "Mayura & Sarvam Translate (mayura:v1 / sarvam-translate:v1)",
             "Content Studio Voice Cloning (voice_cloning)",
+            "Voice Agents (Samvaad webhook + Spokiva Core)",
+            "Cowork (MCP Connector /mcp)",
         ],
     }
 

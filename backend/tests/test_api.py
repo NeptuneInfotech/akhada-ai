@@ -1,10 +1,11 @@
 import os
+import pytest
 from fastapi.testclient import TestClient
 
 from app.config import get_settings
 from app.db import init_db
 from app.main import app
-from app.routers import coach, judge, nutrition, plans, voices, wakeup
+from app.routers import coach, cowork_mcp, judge, nutrition, plans, voices, wakeup
 
 
 class FakeSarvamService:
@@ -125,6 +126,7 @@ def _client(tmp_path):
     app.dependency_overrides[wakeup.get_sarvam] = lambda: fake
     app.dependency_overrides[nutrition.get_sarvam] = lambda: fake
     app.dependency_overrides[voices.get_sarvam] = lambda: fake
+    app.dependency_overrides[cowork_mcp.get_sarvam] = lambda: fake
     return TestClient(app)
 
 
@@ -135,7 +137,7 @@ def test_health_and_coach_text_turn(tmp_path):
     assert res.json()["service"] == "akhada-ai"
     assert len(res.json()["supported_languages"]) == 11
     assert "od-IN" in res.json()["supported_languages"]
-    assert len(res.json()["sarvam_products"]) == 9
+    assert len(res.json()["sarvam_products"]) == 11
 
     turn = client.post("/api/coach/text-turn", json={"text": "Bench press 60kg 10 reps done", "language_code": "hi-IN"})
     assert turn.status_code == 200
@@ -364,6 +366,81 @@ def test_content_studio_voice_cloning_and_consent_guard(tmp_path):
     deleted = client.delete("/api/voices/vc_new_99")
     assert deleted.status_code == 200
     assert deleted.json()["deleted"] is True
+
+
+def test_cowork_mcp_protocol_and_all_tools(tmp_path):
+    client = _client(tmp_path)
+
+    disc = client.get("/mcp")
+    assert disc.status_code == 200
+    assert disc.json()["protocol"] == "mcp-jsonrpc-2.0"
+    assert disc.json()["authentication"] == "none"
+
+    init = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2024-11-05"}})
+    assert init.status_code == 200
+    assert init.json()["result"]["serverInfo"]["name"] == "akhada-ai-coach"
+
+    listed = client.post("/mcp", json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+    tools = listed.json()["result"]["tools"]
+    assert len(tools) == 4
+
+    # Seed data and verify each MCP tool cleanly
+    client.post("/api/coach/text-turn", json={"text": "Bench press 60kg 10 reps done", "language_code": "hi-IN"})
+    client.post("/api/nutrition/scan", files={"file": ("meal.jpg", b"\xff\xd8\xffmock", "image/jpeg")}, data={"language_code": "hi-IN"})
+
+    for tid, (tname, targs) in enumerate([
+        ("get_workout_summary", {"limit": 5}),
+        ("get_overload_targets", {"exercise": "Bench Press"}),
+        ("get_meal_nutrition_status", {"limit": 5}),
+        ("evaluate_fitness_excuse", {"dilemma": "Skip leg day today?", "language_code": "od-IN"}),
+    ], start=10):
+        call = client.post("/mcp", json={"jsonrpc": "2.0", "id": tid, "method": "tools/call", "params": {"name": tname, "arguments": targs}})
+        assert call.status_code == 200
+        assert call.json()["result"]["isError"] is False
+
+    unknown = client.post("/mcp", json={"jsonrpc": "2.0", "id": 99, "method": "tools/call", "params": {"name": "missing_tool", "arguments": {}}})
+    assert unknown.json()["error"]["code"] == -32601
+
+
+def test_samvaad_voice_agent_config_and_tool_webhook(tmp_path):
+    client = _client(tmp_path)
+
+    cfg = client.get("/api/samvaad/config")
+    assert cfg.status_code == 200
+    assert len(cfg.json()["supported_languages"]) == 11
+    assert "log_workout_set" in cfg.json()["supported_actions"]
+
+    log1 = client.post("/api/samvaad/tool", json={"action": "log_workout_set", "exercise": "Deadlift", "sets": 3, "reps": 8, "weight_kg": 100, "language_code": "hi-IN"})
+    assert log1.status_code == 200
+    assert log1.json()["ok"] is True
+    assert "Deadlift" in log1.json()["spoken_reply"]
+
+    target = client.post("/api/samvaad/tool", json={"action": "get_next_target", "exercise": "Deadlift"})
+    assert target.status_code == 200
+    assert target.json()["next_target"]["exercise"] == "Deadlift"
+
+    macros = client.post("/api/samvaad/tool", json={"action": "check_plan_macros"})
+    assert macros.status_code == 200
+    assert "target_protein_g" in macros.json()
+
+    bad = client.post("/api/samvaad/tool", json={"action": "unknown_action"})
+    assert bad.status_code == 400
+
+
+@pytest.mark.parametrize(
+    "lang",
+    ["hi-IN", "en-IN", "gu-IN", "mr-IN", "ta-IN", "te-IN", "kn-IN", "ml-IN", "bn-IN", "pa-IN", "od-IN"],
+)
+def test_multilingual_coach_and_prism_eval_matrix(tmp_path, lang):
+    client = _client(tmp_path)
+    turn = client.post("/api/coach/text-turn", json={"text": "Squats 80kg 8 reps", "language_code": lang})
+    assert turn.status_code == 200
+    assert turn.json()["saved_log"]["language_code"] == lang
+
+    judge_res = client.post("/api/judge", json={"dilemma": "Rain outside, skip workout?", "language_code": lang})
+    assert judge_res.status_code == 200
+    assert judge_res.json()["check"]["coach_roast"].startswith(f"[{lang}]")
+
 
 
 

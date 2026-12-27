@@ -8,6 +8,9 @@ import {
   PhoneCall,
   AlertTriangle,
   Sparkles,
+  X,
+  Compass,
+  Utensils,
 } from "lucide-react";
 import { DashboardSnapshot, fetchDashboard } from "@/lib/api";
 import { LANGUAGE_LIST, getLanguagePack } from "@/lib/languages";
@@ -15,6 +18,7 @@ import WakeupCallCard from "@/components/WakeupCallCard";
 import HandsFreeCoach from "@/components/HandsFreeCoach";
 import PlanUploader from "@/components/PlanUploader";
 import PrismJudgeWidget from "@/components/PrismJudgeWidget";
+import SharePrButton from "@/components/SharePrButton";
 
 export default function HomePage() {
   const [languageCode, setLanguageCode] = useState("hi-IN");
@@ -23,9 +27,12 @@ export default function HomePage() {
     plans: [],
     wakeup_calls: [],
     prism_checks: [],
+    meal_scans: [],
+    dictation_journals: [],
     totals: { total_sets: 0, total_calories_est: 0, workouts_count: 0 },
   });
   const [backendUp, setBackendUp] = useState(true);
+  const [showGuide, setShowGuide] = useState(true);
 
   const langPack = getLanguagePack(languageCode);
 
@@ -41,6 +48,19 @@ export default function HomePage() {
   const totalKcal = snapshot.workout_logs.reduce(
     (acc, x) => acc + (x.calories_est || 0),
     0
+  );
+  const mealScans = snapshot.meal_scans || [];
+  const totalProtein = Math.round(
+    mealScans.reduce((acc, m) => acc + (m.protein_g || 0), 0)
+  );
+  const mealCalories = Math.round(
+    mealScans.reduce((acc, m) => acc + (m.calories_est || 0), 0)
+  );
+  const targetProtein = snapshot.plans[0]?.parsed?.daily_protein_g || 120;
+  const targetCalories = snapshot.plans[0]?.parsed?.daily_calories || 2200;
+  const proteinPct = Math.min(
+    100,
+    Math.round((totalProtein / Math.max(1, targetProtein)) * 100)
   );
 
   return (
@@ -62,7 +82,7 @@ export default function HomePage() {
                 </span>
               </div>
               <p className="text-xs text-[#6E6E6E] hidden sm:block truncate">
-                Voice-First Hinglish AI Gym &amp; Accountability Coach
+                Voice-First Indian AI Gym &amp; Accountability Coach
               </p>
             </div>
           </div>
@@ -75,7 +95,7 @@ export default function HomePage() {
                 }`}
               />
               <ShieldCheck className="h-3.5 w-3.5 text-[#7C3AED]" />
-              <span>Sarvam Stack</span>
+              <span>11 Sarvam APIs</span>
             </div>
 
             <div className="hidden lg:flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-[#F8F7FC] border border-slate-200 text-[#1A1A1A] font-medium whitespace-nowrap">
@@ -120,8 +140,8 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* Compact Single-Row Sankalp & Live Metrics Bar */}
-      <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-4">
+      {/* Compact Single-Row Sankalp, Macro Target & Live Metrics Bar */}
+      <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-4 space-y-2.5">
         <div className="astro-card rounded-2xl px-5 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="text-xs sm:text-sm min-w-0">
             <span className="font-bold text-[#7C3AED]">
@@ -130,31 +150,112 @@ export default function HomePage() {
             <span className="text-[#6E6E6E]">{langPack.sankalpSubtitle}</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EDE7FB] text-[#6D28D9] text-xs font-semibold whitespace-nowrap">
               <Dumbbell className="h-3.5 w-3.5" />
               {snapshot.workout_logs.length} Sets
             </span>
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200/60 text-xs font-semibold whitespace-nowrap">
               <Flame className="h-3.5 w-3.5" />
-              {totalKcal} kcal
+              {totalKcal} kcal burned
             </span>
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/60 text-xs font-semibold whitespace-nowrap">
-              <PhoneCall className="h-3.5 w-3.5" />
-              {snapshot.wakeup_calls.length} Calls
+              <Utensils className="h-3.5 w-3.5" />
+              {totalProtein}/{targetProtein}g protein · {mealCalories}/{targetCalories} kcal
             </span>
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F8F7FC] border border-slate-200 text-[#1A1A1A] text-xs font-semibold whitespace-nowrap">
               <Sparkles className="h-3.5 w-3.5 text-[#7C3AED]" />
               {langPack.label}
             </span>
+            <SharePrButton
+              logs={snapshot.workout_logs}
+              totalKcal={totalKcal}
+              proteinLogged={totalProtein}
+              languageLabel={langPack.label}
+            />
           </div>
+        </div>
+
+        {/* Stranger-Test 3-Step Quick-Start Pill + Macro Progress */}
+        {showGuide && (
+          <div className="rounded-xl bg-white border border-slate-200/90 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#6E6E6E]">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <span className="inline-flex items-center gap-1 font-bold text-[#7C3AED]">
+                <Compass className="h-3.5 w-3.5" />
+                Quick Start:
+              </span>
+              <span>
+                <strong className="text-[#1A1A1A]">1.</strong> Pick your language (11 Indian languages)
+              </span>
+              <span className="text-slate-300">→</span>
+              <span>
+                <strong className="text-[#1A1A1A]">2.</strong> Tap Coach mic or preset set below
+              </span>
+              <span className="text-slate-300">→</span>
+              <span>
+                <strong className="text-[#1A1A1A]">3.</strong> Scan meal plate or trigger live phone call
+              </span>
+              <span className="hidden xl:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EDE7FB] text-[#6D28D9] font-semibold">
+                Cowork MCP: /mcp
+              </span>
+            </div>
+            <div className="flex items-center gap-3 shrink-0">
+              <div className="hidden sm:flex items-center gap-1.5">
+                <span className="text-[11px] font-medium text-[#6E6E6E]">
+                  Protein Goal {proteinPct}%
+                </span>
+                <div className="w-20 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-[#7C3AED] transition-all"
+                    style={{ width: `${proteinPct}%` }}
+                  />
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowGuide(false)}
+                aria-label="Dismiss quick start guide"
+                className="p-1 rounded-lg hover:bg-slate-100 text-[#6E6E6E] cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Mobile Quick-Jump Navigation Pills */}
+        <div className="flex lg:hidden items-center gap-2 overflow-x-auto pb-0.5 text-xs font-semibold">
+          <a
+            href="#wakeup"
+            className="px-3 py-1.5 rounded-full bg-white border border-slate-200 text-[#1A1A1A] whitespace-nowrap"
+          >
+            Wake-Up Call
+          </a>
+          <a
+            href="#coach"
+            className="px-3 py-1.5 rounded-full bg-[#EDE7FB] text-[#6D28D9] whitespace-nowrap"
+          >
+            Voice Coach
+          </a>
+          <a
+            href="#plans"
+            className="px-3 py-1.5 rounded-full bg-white border border-slate-200 text-[#1A1A1A] whitespace-nowrap"
+          >
+            Meal &amp; Plan Scan
+          </a>
+          <a
+            href="#judge"
+            className="px-3 py-1.5 rounded-full bg-white border border-slate-200 text-[#1A1A1A] whitespace-nowrap"
+          >
+            Excuse Judge
+          </a>
         </div>
       </div>
 
       {/* Equal-Height 3-Column SaaS Dashboard Grid */}
       <main className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-4 flex-1">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-          <div className="lg:col-span-4 flex">
+          <div id="wakeup" className="lg:col-span-4 flex scroll-mt-20">
             <WakeupCallCard
               languageCode={languageCode}
               calls={snapshot.wakeup_calls}
@@ -178,7 +279,7 @@ export default function HomePage() {
             />
           </div>
 
-          <div className="lg:col-span-4 flex">
+          <div id="coach" className="lg:col-span-4 flex scroll-mt-20">
             <HandsFreeCoach
               languageCode={languageCode}
               logs={snapshot.workout_logs}
@@ -199,40 +300,44 @@ export default function HomePage() {
           </div>
 
           <div className="lg:col-span-4 flex flex-col gap-5">
-            <PlanUploader
-              languageCode={languageCode}
-              plans={snapshot.plans}
-              mealScans={snapshot.meal_scans || []}
-              onPlanUploaded={(plan) =>
-                setSnapshot((s) => ({ ...s, plans: [plan, ...s.plans] }))
-              }
-              onMealScanned={(scan) =>
-                setSnapshot((s) => ({
-                  ...s,
-                  meal_scans: [scan, ...(s.meal_scans || [])],
-                }))
-              }
-            />
-            <PrismJudgeWidget
-              key={languageCode}
-              languageCode={languageCode}
-              checks={snapshot.prism_checks}
-              onCheckCreated={(check) =>
-                setSnapshot((s) => ({
-                  ...s,
-                  prism_checks: [check, ...s.prism_checks],
-                }))
-              }
-            />
+            <div id="plans" className="scroll-mt-20">
+              <PlanUploader
+                languageCode={languageCode}
+                plans={snapshot.plans}
+                mealScans={snapshot.meal_scans || []}
+                onPlanUploaded={(plan) =>
+                  setSnapshot((s) => ({ ...s, plans: [plan, ...s.plans] }))
+                }
+                onMealScanned={(scan) =>
+                  setSnapshot((s) => ({
+                    ...s,
+                    meal_scans: [scan, ...(s.meal_scans || [])],
+                  }))
+                }
+              />
+            </div>
+            <div id="judge" className="scroll-mt-20">
+              <PrismJudgeWidget
+                key={languageCode}
+                languageCode={languageCode}
+                checks={snapshot.prism_checks}
+                onCheckCreated={(check) =>
+                  setSnapshot((s) => ({
+                    ...s,
+                    prism_checks: [check, ...s.prism_checks],
+                  }))
+                }
+              />
+            </div>
           </div>
         </div>
       </main>
 
-      <footer className="border-t border-slate-200 bg-white py-4 text-center text-xs text-[#6E6E6E]">
+      <footer className="border-t border-slate-200 bg-white py-4 px-4 text-center text-xs text-[#6E6E6E]">
         Built by <strong className="text-[#1A1A1A]">NeptuneInfotech</strong> for
-        Sarvam Year-End Hackathon 2026 · Powered by Sarvam AI (Saaras v4,
-        105B, Token Factory, Bulbul v4, Dictate, Prism, Document AI, Mayura,
-        Content Studio) +{" "}
+        Sarvam Year-End Hackathon 2026 · Powered by all 11 Sarvam AI products (Saaras v4,
+        105B, Token Factory Vision, Bulbul v4, Dictate, Prism, Document AI, Mayura &amp; Translate,
+        Content Studio, Voice Agents, Cowork MCP) +{" "}
         <strong className="text-[#7C3AED]">Spokiva Voice AI</strong>
       </footer>
     </div>
