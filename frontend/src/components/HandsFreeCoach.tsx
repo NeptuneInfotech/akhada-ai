@@ -221,8 +221,8 @@ export default function HandsFreeCoach({
   const latestJournal = journals[0];
 
   return (
-    <section className="astro-card rounded-2xl p-5 w-full h-full flex flex-col gap-3.5">
-      <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
+    <section className="astro-card rounded-2xl p-4 sm:p-5 w-full h-full flex flex-col gap-4">
+      <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
         <div className="min-w-0">
           <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#6D28D9] bg-[#EDE7FB] px-2.5 py-0.5 rounded-full">
             Saaras v4 · 105B · Bulbul v4 · Dictate

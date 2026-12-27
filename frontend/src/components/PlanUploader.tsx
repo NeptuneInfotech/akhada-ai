@@ -140,8 +140,8 @@ export default function PlanUploader({
   }
 
   return (
-    <section className="astro-card rounded-2xl p-5 flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+    <section className="astro-card rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="h-9 w-9 shrink-0 rounded-xl bg-[#EDE7FB] flex items-center justify-center text-[#7C3AED]">
             {tab === "pdf" ? (

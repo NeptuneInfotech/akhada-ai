@@ -47,10 +47,10 @@ export default function WakeupCallCard({
   onCallUpdated,
 }: Props) {
   const [tab, setTab] = useState<"call" | "clone">("call");
-  const [userName, setUserName] = useState("Jayesh");
-  const [phone, setPhone] = useState("+91 98765-43210");
+  const [userName, setUserName] = useState("");
+  const [phone, setPhone] = useState("");
   const [time, setTime] = useState("06:30");
-  const [goal, setGoal] = useState("Push Day & 30m Cardio");
+  const [goal, setGoal] = useState("");
   const [usePstn, setUsePstn] = useState(true);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -62,7 +62,7 @@ export default function WakeupCallCard({
   // Content Studio Voice Cloning state
   const [clonedVoices, setClonedVoices] = useState<ClonedVoice[]>([]);
   const [selectedVoiceId, setSelectedVoiceId] = useState<string>("");
-  const [cloneName, setCloneName] = useState("Coach Jayesh");
+  const [cloneName, setCloneName] = useState("");
   const [cloneGender, setCloneGender] = useState<"male" | "female">("male");
   const [consent, setConsent] = useState(false);
   const [cloning, setCloning] = useState(false);
@@ -82,16 +82,16 @@ export default function WakeupCallCard({
     const cleanGoal = goal.trim();
 
     if (cleanName.length < 2 || cleanName.length > 60) {
-      next.userName = "Enter a valid name (2–60 characters).";
+      next.userName = "Enter your name (2–60 characters).";
     }
-    if (digits.length < 10 || digits.length > 15) {
-      next.phone = "Enter a valid 10-digit Indian or +91 E.164 number.";
+    if (usePstn && (digits.length < 10 || digits.length > 15)) {
+      next.phone = "Enter a valid 10-digit +91 mobile number.";
     }
     if (!/^\d{2}:\d{2}$/.test(time)) {
       next.time = "Select a valid HH:MM alarm time.";
     }
-    if (cleanGoal.length < 2 || cleanGoal.length > 120) {
-      next.goal = "Enter today's workout focus (2–120 characters).";
+    if (cleanGoal.length > 120) {
+      next.goal = "Keep workout focus under 120 characters.";
     }
 
     setFieldErrors(next);
@@ -105,11 +105,13 @@ export default function WakeupCallCard({
 
     setLoading(true);
     try {
+      const effectivePhone = phone.trim() || "+919876543210";
+      const effectiveGoal = goal.trim() || "Push Day & 30m Cardio";
       const res = await postWakeupCall({
         user_name: userName.trim(),
-        phone_number: phone.trim(),
+        phone_number: effectivePhone,
         scheduled_time: time,
-        goal: goal.trim(),
+        goal: effectiveGoal,
         language_code: languageCode,
         use_pstn: usePstn,
         cloned_voice_id: selectedVoiceId || null,
@@ -204,8 +206,8 @@ export default function WakeupCallCard({
   }
 
   return (
-    <section className="astro-card rounded-2xl p-5 w-full h-full flex flex-col gap-3.5">
-      <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+    <section className="astro-card rounded-2xl p-4 sm:p-5 w-full h-full flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="h-9 w-9 shrink-0 rounded-xl bg-[#EDE7FB] flex items-center justify-center text-[#7C3AED]">
             <Bell className="h-4 w-4" />
@@ -236,7 +238,7 @@ export default function WakeupCallCard({
         <button
           type="button"
           onClick={() => setTab("call")}
-          className={`rounded-lg py-1.5 px-2 transition flex items-center justify-center gap-1.5 cursor-pointer ${
+          className={`rounded-lg py-2 px-2 transition flex items-center justify-center gap-1.5 cursor-pointer ${
             tab === "call"
               ? "bg-white text-[#7C3AED] shadow-sm"
               : "text-[#6E6E6E] hover:text-[#1A1A1A]"
@@ -247,7 +249,7 @@ export default function WakeupCallCard({
         <button
           type="button"
           onClick={() => setTab("clone")}
-          className={`rounded-lg py-1.5 px-2 transition flex items-center justify-center gap-1.5 cursor-pointer ${
+          className={`rounded-lg py-2 px-2 transition flex items-center justify-center gap-1.5 cursor-pointer ${
             tab === "clone"
               ? "bg-white text-[#7C3AED] shadow-sm"
               : "text-[#6E6E6E] hover:text-[#1A1A1A]"
@@ -259,7 +261,7 @@ export default function WakeupCallCard({
 
       {tab === "call" ? (
         <>
-          <div className="space-y-2.5 text-sm">
+          <div className="space-y-3.5 text-sm">
             <label className="block">
               <span className="text-xs font-medium text-[#6E6E6E]">
                 Your Name
@@ -272,12 +274,12 @@ export default function WakeupCallCard({
                     setFieldErrors((f) => ({ ...f, userName: undefined }));
                   }
                 }}
-                className={`mt-1 w-full rounded-xl bg-[#F8F7FC] border px-3 py-2 text-[#1A1A1A] focus:outline-none ${
+                className={`mt-1.5 w-full rounded-xl bg-[#F8F7FC] border px-3.5 py-2.5 text-sm text-[#1A1A1A] placeholder:text-slate-400 focus:outline-none ${
                   fieldErrors.userName
                     ? "border-[#E53935]"
                     : "border-slate-200 focus:border-[#7C3AED]"
                 }`}
-                placeholder="e.g. Jayesh"
+                placeholder="e.g. Aarav / Jayesh"
               />
               {fieldErrors.userName && (
                 <p className="mt-1 text-[11px] text-[#E53935] font-medium">
@@ -291,6 +293,8 @@ export default function WakeupCallCard({
                 Phone Number (Real +91 triggers Spokiva PSTN Call)
               </span>
               <input
+                type="tel"
+                inputMode="tel"
                 value={phone}
                 onChange={(e) => {
                   setPhone(e.target.value);
@@ -298,12 +302,12 @@ export default function WakeupCallCard({
                     setFieldErrors((f) => ({ ...f, phone: undefined }));
                   }
                 }}
-                className={`mt-1 w-full rounded-xl bg-[#F8F7FC] border px-3 py-2 text-[#1A1A1A] focus:outline-none ${
+                className={`mt-1.5 w-full rounded-xl bg-[#F8F7FC] border px-3.5 py-2.5 text-sm text-[#1A1A1A] placeholder:text-slate-400 focus:outline-none ${
                   fieldErrors.phone
                     ? "border-[#E53935]"
                     : "border-slate-200 focus:border-[#7C3AED]"
                 }`}
-                placeholder="+91 98765-43210"
+                placeholder="+91 98765 43210"
               />
               {fieldErrors.phone && (
                 <p className="mt-1 text-[11px] text-[#E53935] font-medium">
@@ -312,7 +316,7 @@ export default function WakeupCallCard({
               )}
             </label>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="block">
                 <span className="text-xs font-medium text-[#6E6E6E] flex items-center gap-1">
                   <Clock className="h-3 w-3 text-[#7C3AED]" /> Alarm
@@ -326,7 +330,7 @@ export default function WakeupCallCard({
                       setFieldErrors((f) => ({ ...f, time: undefined }));
                     }
                   }}
-                  className={`mt-1 w-full rounded-xl bg-[#F8F7FC] border px-3 py-2 text-[#1A1A1A] focus:outline-none ${
+                  className={`mt-1.5 w-full rounded-xl bg-[#F8F7FC] border px-3.5 py-2.5 text-sm text-[#1A1A1A] focus:outline-none ${
                     fieldErrors.time
                       ? "border-[#E53935]"
                       : "border-slate-200 focus:border-[#7C3AED]"
@@ -340,7 +344,7 @@ export default function WakeupCallCard({
               </label>
               <label className="block">
                 <span className="text-xs font-medium text-[#6E6E6E]">
-                  Today&apos;s Focus
+                  Today&apos;s Focus (Optional)
                 </span>
                 <input
                   value={goal}
@@ -350,12 +354,12 @@ export default function WakeupCallCard({
                       setFieldErrors((f) => ({ ...f, goal: undefined }));
                     }
                   }}
-                  className={`mt-1 w-full rounded-xl bg-[#F8F7FC] border px-3 py-2 text-[#1A1A1A] focus:outline-none ${
+                  className={`mt-1.5 w-full rounded-xl bg-[#F8F7FC] border px-3.5 py-2.5 text-sm text-[#1A1A1A] placeholder:text-slate-400 focus:outline-none ${
                     fieldErrors.goal
                       ? "border-[#E53935]"
                       : "border-slate-200 focus:border-[#7C3AED]"
                   }`}
-                  placeholder="Push Day & Cardio"
+                  placeholder="e.g. Push Day & Cardio"
                 />
                 {fieldErrors.goal && (
                   <p className="mt-1 text-[11px] text-[#E53935] font-medium">
@@ -373,7 +377,7 @@ export default function WakeupCallCard({
                 <select
                   value={selectedVoiceId}
                   onChange={(e) => setSelectedVoiceId(e.target.value)}
-                  className="mt-1 w-full rounded-xl bg-[#F8F7FC] border border-slate-200 px-3 py-1.5 text-xs text-[#1A1A1A] focus:outline-none focus:border-[#7C3AED]"
+                  className="mt-1.5 w-full rounded-xl bg-[#F8F7FC] border border-slate-200 px-3.5 py-2.5 text-xs text-[#1A1A1A] focus:outline-none focus:border-[#7C3AED]"
                 >
                   <option value="">Default Bulbul v4 Flash Coach</option>
                   {clonedVoices.map((v) => (
@@ -385,7 +389,7 @@ export default function WakeupCallCard({
               </label>
             )}
 
-            <label className="flex items-center justify-between gap-2 rounded-xl bg-[#F8F7FC] border border-slate-200 px-3 py-2 cursor-pointer">
+            <label className="flex items-center justify-between gap-2 rounded-xl bg-[#F8F7FC] border border-slate-200 px-3.5 py-2.5 cursor-pointer">
               <span className="text-xs font-medium text-[#1A1A1A]">
                 Place real phone call via Spokiva
               </span>
@@ -402,26 +406,26 @@ export default function WakeupCallCard({
             type="button"
             disabled={loading}
             onClick={handleCallNow}
-            className="w-full rounded-xl astro-btn-primary font-semibold py-2.5 px-4 flex items-center justify-center gap-2 active:scale-[0.99] transition disabled:opacity-50 cursor-pointer"
+            className="w-full rounded-xl astro-btn-primary font-semibold py-3 px-4 flex items-center justify-center gap-2 active:scale-[0.99] transition disabled:opacity-50 cursor-pointer"
           >
             <PhoneCall className="h-4 w-4 shrink-0" />
             {loading ? "Dialing via Spokiva..." : "Call Me Now"}
           </button>
         </>
       ) : (
-        <div className="space-y-3 text-xs">
-          <div className="rounded-xl bg-[#F8F7FC] border border-slate-200 p-3 space-y-2.5">
+        <div className="space-y-3.5 text-xs">
+          <div className="rounded-xl bg-[#F8F7FC] border border-slate-200 p-3.5 space-y-3">
             <p className="text-[#6E6E6E] leading-relaxed">
               Clone your own or your trainer&apos;s voice via{" "}
               <strong className="text-[#1A1A1A]">Sarvam Content Studio</strong>{" "}
               for personalized wake-up motivation.
             </p>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <input
                 value={cloneName}
                 onChange={(e) => setCloneName(e.target.value)}
-                placeholder="Profile name"
-                className="rounded-lg bg-white border border-slate-200 px-2.5 py-1.5 text-xs text-[#1A1A1A]"
+                placeholder="e.g. Coach Vikram"
+                className="rounded-lg bg-white border border-slate-200 px-3 py-2 text-xs text-[#1A1A1A] placeholder:text-slate-400"
               />
               <select
                 value={cloneGender}
@@ -430,7 +434,7 @@ export default function WakeupCallCard({
                     e.target.value === "female" ? "female" : "male"
                   )
                 }
-                className="rounded-lg bg-white border border-slate-200 px-2.5 py-1.5 text-xs text-[#1A1A1A]"
+                className="rounded-lg bg-white border border-slate-200 px-3 py-2 text-xs text-[#1A1A1A]"
               >
                 <option value="male">Male Coach</option>
                 <option value="female">Female Coach</option>

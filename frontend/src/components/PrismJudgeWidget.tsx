@@ -17,12 +17,12 @@ export default function PrismJudgeWidget({
   onCheckCreated,
 }: Props) {
   const langPack = getLanguagePack(languageCode);
-  const [customDilemma, setCustomDilemma] = useState<string | null>(null);
+  const [customDilemma, setCustomDilemma] = useState("");
   const [loading, setLoading] = useState(false);
   const [audioB64, setAudioB64] = useState("");
   const [error, setError] = useState("");
 
-  const dilemma = customDilemma ?? langPack.excusePresets[0];
+  const dilemma = customDilemma;
   const latest = checks[0];
   const allowPct = latest ? Math.round(latest.skip_probability * 100) : 0;
   const goPct = 100 - allowPct;
@@ -31,7 +31,7 @@ export default function PrismJudgeWidget({
     const q = (textOverride ?? dilemma).trim();
     if (loading) return;
     if (q.length < 4) {
-      setError("Please describe your excuse or dilemma (min 4 characters).");
+      setError("Please type an excuse or tap a preset chip above.");
       return;
     }
     if (q.length > 300) {
@@ -60,8 +60,8 @@ export default function PrismJudgeWidget({
   }
 
   return (
-    <section className="astro-card rounded-2xl p-5 flex-1 flex flex-col gap-3.5">
-      <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
+    <section className="astro-card rounded-2xl p-4 sm:p-5 flex-1 flex flex-col gap-4">
+      <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
         <div className="h-9 w-9 shrink-0 rounded-xl bg-[#EDE7FB] flex items-center justify-center text-[#7C3AED]">
           <ShieldAlert className="h-4 w-4" />
         </div>
@@ -75,14 +75,14 @@ export default function PrismJudgeWidget({
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-2">
         {langPack.excusePresets.map((p) => (
           <button
             key={p}
             type="button"
             onClick={() => evaluate(p)}
             disabled={loading}
-            className="text-[11px] px-2.5 py-1 rounded-full bg-[#F8F7FC] hover:bg-[#EDE7FB] border border-slate-200 hover:border-[#D8BBFB] text-[#1A1A1A] font-medium cursor-pointer text-left transition"
+            className="text-xs px-3 py-1.5 rounded-full bg-[#F8F7FC] hover:bg-[#EDE7FB] border border-slate-200 hover:border-[#D8BBFB] text-[#1A1A1A] font-medium cursor-pointer text-left transition"
           >
             {p}
           </button>
@@ -96,8 +96,8 @@ export default function PrismJudgeWidget({
             setCustomDilemma(e.target.value);
             if (error) setError("");
           }}
-          placeholder="Ask: Skip leg day? / Pizza cheat meal?"
-          className={`flex-1 min-w-0 rounded-xl bg-[#F8F7FC] border px-3.5 py-2 text-xs text-[#1A1A1A] focus:outline-none ${
+          placeholder={`Ask e.g. "${langPack.excusePresets[0]}"`}
+          className={`flex-1 min-w-0 rounded-xl bg-[#F8F7FC] border px-3.5 py-2.5 text-sm sm:text-xs text-[#1A1A1A] placeholder:text-slate-400 focus:outline-none ${
             error
               ? "border-[#E53935]"
               : "border-slate-200 focus:border-[#7C3AED]"
