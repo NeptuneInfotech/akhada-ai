@@ -14,6 +14,7 @@ SESSION_TABLES = (
     "prism_checks",
     "meal_scans",
     "dictation_journals",
+    "weekly_cards",
 )
 
 
@@ -105,6 +106,15 @@ def init_db(db_path: str | None = None) -> None:
                 coach_takeaway TEXT NOT NULL,
                 language_code TEXT DEFAULT 'hi-IN',
                 created_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS weekly_cards (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                session_id TEXT NOT NULL UNIQUE,
+                member_name TEXT NOT NULL DEFAULT 'Akhada Athlete',
+                goal TEXT NOT NULL DEFAULT 'Strength & Clean Muscle Gain',
+                schedule_json TEXT NOT NULL,
+                updated_at TEXT NOT NULL
             );
 
             CREATE TABLE IF NOT EXISTS users (
@@ -541,3 +551,139 @@ def compute_progressive_overload(
         "current": f"{w:g}kg x {r}",
         "next_target": f"{w:g}kg x {r + 2} reps (+2 reps)",
     }
+
+
+DEFAULT_WEEKLY_SCHEDULE: list[dict[str, Any]] = [
+    {
+        "day": "Monday",
+        "focus": "Chest & Triceps",
+        "exercises": "Flat Barbell Bench 4x10 · Incline DB Press 3x12 · Cable Fly 3x15 · Tricep Pushdown 3x12",
+        "is_rest": False,
+    },
+    {
+        "day": "Tuesday",
+        "focus": "Back & Biceps",
+        "exercises": "Lat Pulldown 4x10 · Barbell Row 3x10 · Seated Cable Row 3x12 · Barbell Curl 3x12",
+        "is_rest": False,
+    },
+    {
+        "day": "Wednesday",
+        "focus": "Shoulders & Core",
+        "exercises": "Overhead DB Press 4x10 · Lateral Raises 3x15 · Face Pulls 3x15 · Plank 3x60s",
+        "is_rest": False,
+    },
+    {
+        "day": "Thursday",
+        "focus": "Legs & Lower Power",
+        "exercises": "Barbell Squats 4x8 · Leg Press 3x12 · Romanian Deadlift 3x10 · Calf Raises 4x15",
+        "is_rest": False,
+    },
+    {
+        "day": "Friday",
+        "focus": "Arms & Upper Pump",
+        "exercises": "Incline DB Curl 4x12 · Hammer Curl 3x12 · Skull Crushers 3x12 · Pull-ups 3xMax",
+        "is_rest": False,
+    },
+    {
+        "day": "Saturday",
+        "focus": "HIIT, Cardio & Conditioning",
+        "exercises": "Treadmill Intervals 20 min · Kettlebell Swings 3x15 · Farmer Walk · Full Stretching",
+        "is_rest": False,
+    },
+    {
+        "day": "Sunday",
+        "focus": "Rest & Active Recovery",
+        "exercises": "Full muscle recovery · 8h sleep · Light walk & hydration · High-protein meal prep",
+        "is_rest": True,
+    },
+]
+
+
+def _default_member_name(session_id: str, db_path: str | None = None) -> str:
+    if session_id == "demo":
+        return "Jayesh (Sample Member)"
+    if session_id.startswith("user_"):
+        try:
+            uid = int(session_id.split("_", 1)[1])
+            u = get_user_by_id(uid, db_path=db_path)
+            if u and u.get("display_name"):
+                return str(u["display_name"])
+        except (ValueError, IndexError):
+            pass
+    return "Akhada Member"
+
+
+def get_weekly_card(
+    session_id: str = "demo",
+    db_path: str | None = None,
+) -> dict[str, Any]:
+    with get_conn(db_path) as conn:
+        row = conn.execute(
+            "SELECT * FROM weekly_cards WHERE session_id = ?",
+            (session_id,),
+        ).fetchone()
+        if row:
+            item = dict(row)
+            item["schedule"] = json.loads(item.pop("schedule_json"))
+            item["is_default"] = False
+            return item
+
+    return {
+        "session_id": session_id,
+        "member_name": _default_member_name(session_id, db_path=db_path),
+        "goal": "Strength & Clean Muscle Gain",
+        "schedule": DEFAULT_WEEKLY_SCHEDULE,
+        "updated_at": _now_iso(),
+        "is_default": True,
+    }
+
+
+def upsert_weekly_card(
+    *,
+    session_id: str,
+    member_name: str,
+    goal: str,
+    schedule: list[dict[str, Any]],
+    db_path: str | None = None,
+) -> dict[str, Any]:
+    updated_at = _now_iso()
+    clean_schedule = []
+    for idx, day_row in enumerate(schedule[:7]):
+        default_day = DEFAULT_WEEKLY_SCHEDULE[idx]["day"] if idx < 7 else f"Day {idx + 1}"
+        clean_schedule.append(
+            {
+                "day": str(day_row.get("day") or default_day).strip(),
+                "focus": str(day_row.get("focus") or "Workout").strip(),
+                "exercises": str(day_row.get("exercises") or "").strip(),
+                "is_rest": bool(day_row.get("is_rest", False)),
+            }
+        )
+
+    with get_conn(db_path) as conn:
+        conn.execute(
+            """
+            INSERT INTO weekly_cards (session_id, member_name, goal, schedule_json, updated_at)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(session_id) DO UPDATE SET
+                member_name = excluded.member_name,
+                goal = excluded.goal,
+                schedule_json = excluded.schedule_json,
+                updated_at = excluded.updated_at
+            """,
+            (
+                session_id,
+                member_name.strip() or "Akhada Member",
+                goal.strip() or "Strength & Consistency",
+                json.dumps(clean_schedule),
+                updated_at,
+            ),
+        )
+        row = conn.execute(
+            "SELECT * FROM weekly_cards WHERE session_id = ?",
+            (session_id,),
+        ).fetchone()
+        item = dict(row)
+        item["schedule"] = json.loads(item.pop("schedule_json"))
+        item["is_default"] = False
+        return item
+

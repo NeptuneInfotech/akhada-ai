@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from app.config import get_settings
 from app.db import init_db
 from app.main import app
-from app.routers import coach, cowork_mcp, judge, nutrition, plans, voices, wakeup
+from app.routers import cards, coach, cowork_mcp, judge, nutrition, plans, voices, wakeup
 
 
 class FakeSarvamService:
@@ -109,6 +109,17 @@ class FakeSarvamService:
             "model": "content-studio-voice-clone",
         }
 
+    def generate_weekly_gym_card(self, *, member_name: str, goal: str, level: str = "Intermediate", language_code: str = "hi-IN"):
+        return [
+            {"day": "Monday", "focus": f"{goal} Push", "exercises": "Bench Press 4x10 · Fly 3x12", "is_rest": False},
+            {"day": "Tuesday", "focus": "Pull & Back", "exercises": "Lat Pulldown 4x10 · Row 3x10", "is_rest": False},
+            {"day": "Wednesday", "focus": "Shoulders", "exercises": "OHP 4x10 · Lateral Raise 3x15", "is_rest": False},
+            {"day": "Thursday", "focus": "Legs", "exercises": "Squats 4x8 · Leg Press 3x12", "is_rest": False},
+            {"day": "Friday", "focus": "Arms", "exercises": "Barbell Curl 4x12 · Dips 3x12", "is_rest": False},
+            {"day": "Saturday", "focus": "HIIT & Core", "exercises": "Sprints 15m · Plank 3x60s", "is_rest": False},
+            {"day": "Sunday", "focus": "Rest Day", "exercises": "Active walk & 8h recovery sleep", "is_rest": True},
+        ]
+
 
 def _client(tmp_path):
     db_file = str(tmp_path / "test_akhada.db")
@@ -120,6 +131,7 @@ def _client(tmp_path):
     limiter._daily_count = 0
     init_db(db_file)
     fake = FakeSarvamService()
+    app.dependency_overrides[cards.get_sarvam] = lambda: fake
     app.dependency_overrides[coach.get_sarvam] = lambda: fake
     app.dependency_overrides[judge.get_sarvam] = lambda: fake
     app.dependency_overrides[plans.get_sarvam] = lambda: fake
@@ -611,4 +623,46 @@ def test_prism_float_score_formatted_cleanly():
     )
     out = svc.judge_excuse(dilemma="Tired after work", language_code="hi-IN")
     assert out["discipline_score"] == "Borderline (2.4/4)"
+
+
+def test_per_member_weekly_workout_card_isolation(tmp_path):
+    client = _client(tmp_path)
+
+    reg_a = client.post("/api/auth/register", json={"username": "arjun_fit", "password": "pass1234", "display_name": "Arjun"})
+    reg_b = client.post("/api/auth/register", json={"username": "priya_fit", "password": "pass1234", "display_name": "Priya"})
+    tok_a = reg_a.json()["token"]
+    tok_b = reg_b.json()["token"]
+
+    # Default card carries logged-in member's display name + Mon-Sat + Sun Rest
+    card_a_default = client.get("/api/weekly-card", headers={"Authorization": f"Bearer {tok_a}"}).json()["card"]
+    assert card_a_default["member_name"] == "Arjun"
+    assert len(card_a_default["schedule"]) == 7
+    assert card_a_default["schedule"][6]["day"] == "Sunday"
+    assert card_a_default["schedule"][6]["is_rest"] is True
+
+    # Member A saves a custom Monday chest plan
+    custom_sched = card_a_default["schedule"]
+    custom_sched[0]["focus"] = "Heavy Bench & Cardio"
+    upd_a = client.put(
+        "/api/weekly-card",
+        headers={"Authorization": f"Bearer {tok_a}"},
+        json={"member_name": "Arjun", "goal": "Bench 100kg", "schedule": custom_sched},
+    )
+    assert upd_a.status_code == 200
+    assert upd_a.json()["card"]["schedule"][0]["focus"] == "Heavy Bench & Cardio"
+
+    # Member B generates AI Fat Loss plan independently
+    gen_b = client.post(
+        "/api/weekly-card/generate",
+        headers={"Authorization": f"Bearer {tok_b}"},
+        json={"member_name": "Priya", "goal": "Fat Loss & Toning", "level": "Beginner", "language_code": "hi-IN"},
+    )
+    assert gen_b.status_code == 200
+    assert gen_b.json()["card"]["schedule"][0]["focus"] == "Fat Loss & Toning Push"
+
+    # Member A's card remains completely isolated
+    check_a = client.get("/api/weekly-card", headers={"Authorization": f"Bearer {tok_a}"}).json()["card"]
+    assert check_a["goal"] == "Bench 100kg"
+    assert check_a["schedule"][0]["focus"] == "Heavy Bench & Cardio"
+
 

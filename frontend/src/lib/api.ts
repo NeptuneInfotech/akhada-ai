@@ -101,6 +101,22 @@ export interface NextTarget {
   next_target: string;
 }
 
+export interface WeeklyDayPlan {
+  day: string;
+  focus: string;
+  exercises: string;
+  is_rest: boolean;
+}
+
+export interface WeeklyGymCard {
+  session_id: string;
+  member_name: string;
+  goal: string;
+  schedule: WeeklyDayPlan[];
+  updated_at?: string;
+  is_default?: boolean;
+}
+
 export interface DashboardSnapshot {
   session_id?: string;
   workout_logs: WorkoutLog[];
@@ -109,6 +125,7 @@ export interface DashboardSnapshot {
   prism_checks: PrismCheck[];
   meal_scans?: MealScan[];
   dictation_journals?: DictationJournal[];
+  weekly_card?: WeeklyGymCard;
   integrations?: {
     sarvam_configured: boolean;
     spokiva_telephony_configured: boolean;
@@ -414,6 +431,50 @@ export async function translateSummary(text: string, target_language_code: strin
     body: JSON.stringify({ text, target_language_code }),
   });
   if (!res.ok) throw new Error("Translation failed");
+  return res.json();
+}
+
+export async function fetchWeeklyCard(): Promise<{ card: WeeklyGymCard }> {
+  const res = await fetch(`${API_BASE}/api/weekly-card`, {
+    headers: sessionHeaders(),
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error("Failed to load weekly workout card");
+  return res.json();
+}
+
+export async function saveWeeklyCard(payload: {
+  member_name: string;
+  goal: string;
+  schedule: WeeklyDayPlan[];
+}): Promise<{ card: WeeklyGymCard }> {
+  const res = await fetch(`${API_BASE}/api/weekly-card`, {
+    method: "PUT",
+    headers: sessionHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to save workout card");
+  }
+  return res.json();
+}
+
+export async function generateWeeklyCard(payload: {
+  member_name: string;
+  goal: string;
+  level: string;
+  language_code: string;
+}): Promise<{ card: WeeklyGymCard }> {
+  const res = await fetch(`${API_BASE}/api/weekly-card/generate`, {
+    method: "POST",
+    headers: sessionHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to generate AI workout card");
+  }
   return res.json();
 }
 

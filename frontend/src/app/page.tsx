@@ -281,12 +281,18 @@ export default function HomePage() {
             <DailyGymCardModal
               logs={snapshot.workout_logs}
               journals={snapshot.dictation_journals || []}
+              weeklyCard={snapshot.weekly_card}
+              authUser={authUser}
               totalKcal={totalKcal}
               proteinLogged={totalProtein}
               targetProtein={targetProtein}
+              languageCode={languageCode}
               languageLabel={langPack.label}
               workspaceMode={workspaceMode}
               sessionId={activeSessionId}
+              onWeeklyCardChange={(card) =>
+                setSnapshot((s) => ({ ...s, weekly_card: card }))
+              }
               onResetSession={handleResetPersonal}
             />
           </div>

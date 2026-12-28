@@ -647,6 +647,63 @@ class SarvamService:
         )
         return (resp.choices[0].message.content or "").strip()
 
+    def generate_weekly_gym_card(
+        self,
+        *,
+        member_name: str,
+        goal: str,
+        level: str = "Intermediate",
+        language_code: str = "hi-IN",
+    ) -> list[dict[str, Any]]:
+        """Craft a personalized Monday-to-Saturday gym split + Sunday Rest routine via Sarvam 105B."""
+        days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+        system_prompt = (
+            "You are a veteran Indian gym head coach designing a practical weekly Workout Gym Card. "
+            "Respond ONLY with valid JSON matching:\n"
+            '{"schedule": [{"day": "Monday", "focus": string, "exercises": string, "is_rest": boolean}, ...]}\n'
+            "Include all 7 days in order (Monday through Sunday). Sunday MUST have is_rest=true with recovery/hydration tips. "
+            "Keep focus concise (e.g. 'Chest & Triceps') and exercises compact (3-4 exercises with sets x reps separated by ' · '). "
+            "Write clear gym exercise names suitable for Indian gym members."
+        )
+        user_prompt = (
+            f"Member: {member_name}\n"
+            f"Primary Goal: {goal}\n"
+            f"Experience Level: {level}\n"
+            f"Preferred Coach Language: {language_code}"
+        )
+        resp = self.client.chat.completions_v2(
+            model="sarvam-105b-conversations",
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            temperature=0.35,
+            max_tokens=700,
+            response_format={"type": "json_object"},
+        )
+        parsed = self._safe_json(resp.choices[0].message.content or "{}")
+        items = parsed.get("schedule") if isinstance(parsed.get("schedule"), list) else []
+        out: list[dict[str, Any]] = []
+        for idx, day_name in enumerate(days):
+            row = items[idx] if idx < len(items) and isinstance(items[idx], dict) else {}
+            is_sun = day_name == "Sunday"
+            out.append(
+                {
+                    "day": day_name,
+                    "focus": str(row.get("focus") or ("Rest & Active Recovery" if is_sun else "Full Body & Conditioning")).strip(),
+                    "exercises": str(
+                        row.get("exercises")
+                        or (
+                            "Light walk 20 min · Foam rolling · Hydration & protein meal prep"
+                            if is_sun
+                            else "Compound lifts 3x10 · Core finisher 3x30s"
+                        )
+                    ).strip(),
+                    "is_rest": bool(row.get("is_rest", is_sun)),
+                }
+            )
+        return out
+
     @staticmethod
     def _safe_json(raw: str) -> dict[str, Any]:
         cleaned = raw.strip()

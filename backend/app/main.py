@@ -6,6 +6,7 @@ from app.config import get_settings
 from app.db import (
     clear_session_data,
     count_spokiva_calls_today,
+    get_weekly_card,
     init_db,
     list_dictation_journals,
     list_fitness_plans,
@@ -14,7 +15,7 @@ from app.db import (
     list_wakeup_calls,
     list_workout_logs,
 )
-from app.routers import auth, coach, cowork_mcp, judge, nutrition, plans, samvaad, voices, wakeup
+from app.routers import auth, cards, coach, cowork_mcp, judge, nutrition, plans, samvaad, voices, wakeup
 from app.services.sarvam_client import LANGUAGE_SPEAKER_MAP
 from app.session import get_session_id
 
@@ -42,6 +43,7 @@ app.add_middleware(
 )
 
 app.include_router(auth.router)
+app.include_router(cards.router)
 app.include_router(coach.router)
 app.include_router(plans.router)
 app.include_router(judge.router)
@@ -93,6 +95,7 @@ def dashboard_snapshot(session_id: str = Depends(get_session_id)):
         "prism_checks": list_prism_checks(limit=5, session_id=session_id),
         "meal_scans": list_meal_scans(limit=5, session_id=session_id),
         "dictation_journals": list_dictation_journals(limit=5, session_id=session_id),
+        "weekly_card": get_weekly_card(session_id=session_id),
         "integrations": {
             "sarvam_configured": bool(s.sarvam_api_key),
             "spokiva_telephony_configured": spokiva_ready,
