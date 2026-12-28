@@ -9,11 +9,13 @@
 
 ## Visual Walkthrough
 
-| Live Dashboard & Wake-Up Call | Hands-Free Coach & Dictate Journal |
+| Live Dashboard & Wake-Up Call | Walkable 3D Gym Studio (`/3d`) |
 |---|---|
-| ![AkhadaAI Dashboard](docs/dashboard.png) | ![Hands-Free Coach & Dictate](docs/dictate.png) |
-| **Spokiva Telephony & Sarvam Prism Judge** | **System Architecture & Stack Flow** |
-| ![Spokiva & Sarvam Prism](docs/prism.png) | ![AkhadaAI Concept Sketch](docs/sketch.jpg) |
+| ![AkhadaAI Dashboard](docs/dashboard.png) | ![AkhadaAI 3D Gym Studio](docs/3d-gym.png) |
+| **Hands-Free Coach & Dictate Journal** | **Spokiva Telephony & Sarvam Prism Judge** |
+| ![Hands-Free Coach & Dictate](docs/dictate.png) | ![Spokiva & Sarvam Prism](docs/prism.png) |
+| **System Architecture & Stack Sketch** | |
+| ![AkhadaAI Concept Sketch](docs/sketch.jpg) | |
 
 ---
 
@@ -35,8 +37,8 @@
    Connect **Indus Cowork** cleanly with zero auth at `https://akhada.neptuneinfotech.in/mcp` (`get_workout_summary`, `get_overload_targets`, `get_meal_nutrition_status`, `evaluate_fitness_excuse`). See [docs/cowork.md](docs/cowork.md).
 8. **Multi-Member Gym Auth & Personal Daily Gym Card (`/api/auth/*` + `X-Akhada-Session`)**  
    Supports 100+ gym members & trainers (`Member Login` / `Join Gym` with salted PBKDF2 auth tokens) syncing personal logs across mobile and gym kiosks, plus guest isolation (`My Log` ↔ `Sample Demo`) and 1-click **Daily Workout Gym Card** PNG export.
-9. **Walkable 3D Akhada Gym Studio (`/3d`)**  
-   Procedural Three.js gym at **[akhada.neptuneinfotech.in/3d](https://akhada.neptuneinfotech.in/3d)** featuring rubber tile flooring, purple sprint turf lane, wall mirrors, neon Akhada signage, squat rack + Olympic barbell, dumbbell rack, punching bag, reception desk, nutrition bar, treadmill, and animated athlete avatar.
+9. **Walkable 3D Akhada Gym Studio (`/3d` — Desktop & Mobile Fullscreen)**  
+   Procedural Three.js gym at **[akhada.neptuneinfotech.in/3d](https://akhada.neptuneinfotech.in/3d)** featuring edge-to-edge **Fullscreen mode**, 1-tap **Camera Reset**, inward-facing walls, purple sprint turf, squat rack, chest bench, cable crossover, lat pulldown, leg press, spin bike, punching bag, nutrition bar, **animated gym members**, **Coach Vikram**, and waving **Receptionist Diya** greeting in all 11 languages.
 
 ---
 
