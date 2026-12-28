@@ -324,13 +324,15 @@ export function buildGymEnvironment(scene: THREE.Scene): {
     scene.add(tick);
   }
 
-  // 2. Enclosed Walls, Mirrors & Motivation Signs
+  // 2. Enclosed Walls (inward-facing planes so camera NEVER gets occluded from outside!), Mirrors & Motivation Signs
   const wallMat = new THREE.MeshStandardMaterial({ color: 0x25283a, roughness: 0.85 });
-  const backWall = new THREE.Mesh(new THREE.BoxGeometry(28, 6.8, 0.4), wallMat);
+  const backWall = new THREE.Mesh(new THREE.PlaneGeometry(28, 6.8), wallMat);
   backWall.position.set(0, 3.4, -10.8);
-  const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 6.8, 22), wallMat);
+  const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(22, 6.8), wallMat);
+  leftWall.rotation.y = Math.PI / 2;
   leftWall.position.set(-13.8, 3.4, 0);
-  const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 6.8, 22), wallMat);
+  const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(22, 6.8), wallMat);
+  rightWall.rotation.y = -Math.PI / 2;
   rightWall.position.set(13.8, 3.4, 0);
   scene.add(backWall, leftWall, rightWall);
 

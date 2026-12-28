@@ -12,6 +12,7 @@ import {
   Flame,
   Maximize2,
   Minimize2,
+  RotateCcw,
   Send,
   ShieldAlert,
   Sparkles,
@@ -106,8 +107,11 @@ export default function Akhada3DCampusPage() {
     camera.position.set(0, 7.5, 11.5);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(width, height, false);
+    renderer.domElement.style.display = "block";
+    renderer.domElement.style.width = "100%";
+    renderer.domElement.style.height = "100%";
     renderer.shadowMap.enabled = true;
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
@@ -125,8 +129,8 @@ export default function Akhada3DCampusPage() {
       lastX = e.clientX;
       cameraYawRef.current = THREE.MathUtils.clamp(
         cameraYawRef.current - dx * 0.006,
-        -1.25,
-        1.25
+        -0.85,
+        0.85
       );
     };
     const onPointerUp = () => {
@@ -135,6 +139,7 @@ export default function Akhada3DCampusPage() {
     renderer.domElement.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (
@@ -154,11 +159,12 @@ export default function Akhada3DCampusPage() {
 
     const syncSize = () => {
       if (!container) return;
-      const w = container.clientWidth || 800;
-      const h = container.clientHeight || 520;
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (w < 10 || h < 10) return;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
+      renderer.setSize(w, h, false);
     };
     const resizeObs = new ResizeObserver(syncSize);
     resizeObs.observe(container);
@@ -260,16 +266,24 @@ export default function Akhada3DCampusPage() {
       );
 
       const yaw = cameraYawRef.current;
-      const distCam = 9.8;
-      const targetCamX = athlete.root.position.x + Math.sin(yaw) * distCam;
-      const targetCamZ = athlete.root.position.z + Math.cos(yaw) * distCam;
+      const distCam = 10.4;
+      const targetCamX = THREE.MathUtils.clamp(
+        athlete.root.position.x + Math.sin(yaw) * distCam,
+        -11.8,
+        11.8
+      );
+      const targetCamZ = THREE.MathUtils.clamp(
+        athlete.root.position.z + Math.cos(yaw) * distCam,
+        -8.0,
+        12.2
+      );
       camera.position.x += (targetCamX - camera.position.x) * 0.08;
-      camera.position.y += (6.4 - camera.position.y) * 0.08;
+      camera.position.y += (7.4 - camera.position.y) * 0.08;
       camera.position.z += (targetCamZ - camera.position.z) * 0.08;
       camera.lookAt(
-        athlete.root.position.x,
-        1.25,
-        athlete.root.position.z - 0.6
+        athlete.root.position.x * 0.9,
+        1.35,
+        athlete.root.position.z - 0.8
       );
 
       renderer.render(scene, camera);
@@ -283,12 +297,20 @@ export default function Akhada3DCampusPage() {
       renderer.domElement.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("resize", syncSize);
       renderer.dispose();
     };
   }, []);
+
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      window.dispatchEvent(new Event("resize"));
+    });
+    return () => cancelAnimationFrame(id);
+  }, [isFullscreen]);
 
   function walkToZone(zone: ZoneMeta) {
     walkTargetRef.current = { x: zone.pos[0], z: zone.pos[1] + 0.9 };
@@ -422,39 +444,52 @@ export default function Akhada3DCampusPage() {
           <div
             className={
               isFullscreen
-                ? "fixed inset-0 z-50 bg-[#161824] flex flex-col"
-                : "astro-card rounded-2xl overflow-hidden relative min-h-[380px] sm:min-h-[540px] flex-1 bg-[#161824] cursor-grab active:cursor-grabbing"
+                ? "fixed inset-0 z-50 bg-[#161824] flex flex-col cursor-grab active:cursor-grabbing"
+                : "astro-card rounded-2xl overflow-hidden relative h-[380px] sm:h-[540px] flex flex-col flex-1 bg-[#161824] cursor-grab active:cursor-grabbing"
             }
           >
             <div
               ref={mountRef}
-              className="w-full h-full flex-1 min-h-[380px]"
+              className="w-full flex-1 min-h-0 overflow-hidden"
             />
 
             {/* Top-Left Active Station Pill */}
-            <div className="absolute top-3 left-3 bg-[#161824]/85 backdrop-blur px-3 py-1.5 rounded-full border border-purple-400/30 text-xs font-semibold text-white flex items-center gap-1.5 shadow-sm pointer-events-none max-w-[70%]">
+            <div className="absolute top-3 left-3 bg-[#161824]/85 backdrop-blur px-3 py-1.5 rounded-full border border-purple-400/30 text-xs font-semibold text-white flex items-center gap-1.5 shadow-sm pointer-events-none max-w-[54%] sm:max-w-[65%]">
               <Compass className="h-3.5 w-3.5 text-[#A855F7] shrink-0" />
               <span className="truncate">{currentZone.title}</span>
             </div>
 
-            {/* Top-Right Fullscreen Toggle Button */}
-            <button
-              type="button"
-              onClick={() => setIsFullscreen((f) => !f)}
-              className="absolute top-3 right-3 bg-[#161824]/85 hover:bg-[#7C3AED] backdrop-blur px-3 py-1.5 rounded-full border border-purple-400/40 text-xs font-semibold text-white flex items-center gap-1.5 shadow-md cursor-pointer transition"
-            >
-              {isFullscreen ? (
-                <>
-                  <Minimize2 className="h-3.5 w-3.5" />
-                  <span>Exit Fullscreen</span>
-                </>
-              ) : (
-                <>
-                  <Maximize2 className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Full Screen</span>
-                </>
-              )}
-            </button>
+            {/* Top-Right Reset Camera & Fullscreen Controls */}
+            <div className="absolute top-3 right-3 flex items-center gap-1.5">
+              <button
+                type="button"
+                title="Reset camera angle"
+                onClick={() => {
+                  cameraYawRef.current = 0;
+                }}
+                className="bg-[#161824]/85 hover:bg-slate-700 backdrop-blur px-2.5 py-1.5 rounded-full border border-slate-500/40 text-xs font-semibold text-white flex items-center gap-1 shadow-md cursor-pointer transition"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Reset</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsFullscreen((f) => !f)}
+                className="bg-[#161824]/85 hover:bg-[#7C3AED] backdrop-blur px-3 py-1.5 rounded-full border border-purple-400/40 text-xs font-semibold text-white flex items-center gap-1.5 shadow-md cursor-pointer transition"
+              >
+                {isFullscreen ? (
+                  <>
+                    <Minimize2 className="h-3.5 w-3.5" />
+                    <span>Exit Fullscreen</span>
+                  </>
+                ) : (
+                  <>
+                    <Maximize2 className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">Full Screen</span>
+                  </>
+                )}
+              </button>
+            </div>
 
             {/* Receptionist Diya Live Wave & Speech Bubble */}
             {activeZone === "reception" && (
