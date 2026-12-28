@@ -25,6 +25,7 @@ import {
   postVoiceTurn,
 } from "@/lib/api";
 import { getLanguagePack } from "@/lib/languages";
+import { getUiStrings } from "@/lib/i18n";
 
 interface Props {
   languageCode: string;
@@ -46,6 +47,7 @@ export default function HandsFreeCoach({
   onNewJournal,
 }: Props) {
   const langPack = getLanguagePack(languageCode);
+  const ui = getUiStrings(languageCode);
 
   const [mode, setMode] = useState<"logger" | "dictate">("logger");
   const [recording, setRecording] = useState(false);
@@ -225,7 +227,7 @@ export default function HandsFreeCoach({
   }
 
   const displayedTranscript =
-    transcript ?? `Tap the mic & speak: "${langPack.quickPrompts[0]}"`;
+    transcript ?? `${ui.tapMicHint}: "${langPack.quickPrompts[0]}"`;
   const displayedReply = coachReply ?? langPack.coachGreeting;
   const displayedSpeaker = speaker ?? langPack.speaker;
   const latestJournal = journals[0];
@@ -238,14 +240,14 @@ export default function HandsFreeCoach({
             Saaras v4 · 105B · Bulbul v4 · Dictate
           </span>
           <h2 className="font-display text-base font-bold text-[#1A1A1A] mt-1.5 leading-snug">
-            Hands-Free Akhada Coach
+            {ui.coachTitle}
           </h2>
         </div>
 
         <div className="shrink-0 whitespace-nowrap flex items-center gap-1.5 rounded-full bg-[#1A1A1A] px-3 py-1 text-white">
           <Timer className="h-3.5 w-3.5 text-[#A855F7]" />
           <span className="font-mono text-xs font-bold">
-            {restLeft > 0 ? `${restLeft}s REST` : "READY"}
+            {restLeft > 0 ? `${restLeft}s ${ui.restBadge}` : ui.readyBadge}
           </span>
         </div>
       </div>
@@ -261,7 +263,7 @@ export default function HandsFreeCoach({
               : "text-[#6E6E6E] hover:text-[#1A1A1A]"
           }`}
         >
-          <Dumbbell className="h-3.5 w-3.5" /> Set Logger
+          <Dumbbell className="h-3.5 w-3.5" /> {ui.setLoggerTab}
         </button>
         <button
           type="button"
@@ -272,7 +274,7 @@ export default function HandsFreeCoach({
               : "text-[#6E6E6E] hover:text-[#1A1A1A]"
           }`}
         >
-          <NotebookPen className="h-3.5 w-3.5" /> Dictate Journal
+          <NotebookPen className="h-3.5 w-3.5" /> {ui.dictateJournalTab}
         </button>
       </div>
 
@@ -302,15 +304,17 @@ export default function HandsFreeCoach({
                 ) : (
                   <>
                     <Mic className="h-7 w-7 text-white" />
-                    <span>{busy ? "THINKING..." : "TAP & SPEAK"}</span>
+                    <span className="px-1 text-center leading-tight">
+                      {busy ? "..." : ui.tapSpeak}
+                    </span>
                   </>
                 )}
               </button>
             </div>
             <p className="text-xs text-[#6E6E6E] text-center mt-2">
               {recording
-                ? `Listening (${langPack.label})... tap STOP when done`
-                : `Tap mic to log sets or ask form advice (${langPack.label})`}
+                ? `${ui.listening} (${langPack.label})`
+                : `${ui.tapMicHint} (${langPack.label})`}
             </p>
           </div>
 
@@ -318,7 +322,7 @@ export default function HandsFreeCoach({
           <div className="space-y-2.5">
             <div className="rounded-xl bg-[#F8F7FC] border border-slate-200 p-3">
               <div className="text-[11px] uppercase tracking-wider text-[#6E6E6E] font-semibold mb-0.5">
-                You Said (Saaras v4 STT)
+                {ui.youSaid}
               </div>
               <p className="text-sm font-medium text-[#1A1A1A]">
                 &ldquo;{displayedTranscript}&rdquo;
@@ -328,7 +332,7 @@ export default function HandsFreeCoach({
             <div className="rounded-xl bg-[#F5F1FD] border border-[#D8BBFB] p-3.5 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#7C3AED] text-white">
-                  Coach Voice ({displayedSpeaker})
+                  {ui.coachVoice} ({displayedSpeaker})
                 </span>
                 {audioB64 && (
                   <button
@@ -336,7 +340,7 @@ export default function HandsFreeCoach({
                     onClick={() => playBase64Audio(audioB64)}
                     className="inline-flex items-center gap-1 text-xs text-[#6D28D9] font-semibold hover:underline shrink-0 cursor-pointer"
                   >
-                    <Volume2 className="h-3.5 w-3.5" /> Play Voice
+                    <Volume2 className="h-3.5 w-3.5" /> {ui.replayBtn}
                   </button>
                 )}
               </div>
@@ -346,7 +350,7 @@ export default function HandsFreeCoach({
               {nextTarget && (
                 <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/70">
                   <TrendingUp className="h-3.5 w-3.5" />
-                  Progressive Overload Next Target: {nextTarget.next_target}
+                  +PR: {nextTarget.next_target}
                 </div>
               )}
             </div>
@@ -393,7 +397,7 @@ export default function HandsFreeCoach({
                 disabled={busy}
                 className="shrink-0 rounded-xl astro-btn-primary px-4 py-2 text-sm font-semibold flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
               >
-                <Send className="h-4 w-4" /> Log
+                <Send className="h-4 w-4" /> {ui.logBtn}
               </button>
             </form>
           </div>
@@ -402,11 +406,10 @@ export default function HandsFreeCoach({
         <div className="space-y-3">
           <div className="rounded-xl bg-[#F8F7FC] border border-slate-200 p-3.5 space-y-2.5">
             <div className="text-xs font-bold text-[#1A1A1A]">
-              Post-Workout Recovery Journal (Sarvam Dictate)
+              {ui.dictateTitle}
             </div>
             <p className="text-xs text-[#6E6E6E]">
-              Record or upload a 15–60s reflection on soreness, sleep, or PRs.
-              Sarvam Dictate punctuates cleanly &amp; computes readiness.
+              {ui.dictateDesc}
             </p>
             <div className="flex gap-2">
               <button
@@ -421,17 +424,17 @@ export default function HandsFreeCoach({
               >
                 {recording ? (
                   <>
-                    <Square className="h-3.5 w-3.5 fill-current" /> Stop Dictate
+                    <Square className="h-3.5 w-3.5 fill-current" /> {ui.stopDictate}
                   </>
                 ) : (
                   <>
                     <Mic className="h-3.5 w-3.5" />{" "}
-                    {busy ? "Transcribing..." : "Record Reflection"}
+                    {busy ? "..." : ui.recordReflection}
                   </>
                 )}
               </button>
               <label className="rounded-xl border border-[#D8BBFB] bg-white hover:bg-[#EDE7FB] px-3 py-2 text-xs font-semibold text-[#7C3AED] flex items-center gap-1.5 cursor-pointer">
-                <Upload className="h-3.5 w-3.5" /> Audio
+                <Upload className="h-3.5 w-3.5" /> {ui.audioBtn}
                 <input
                   type="file"
                   accept=".wav,.mp3,.webm,.m4a,.ogg"
@@ -450,7 +453,7 @@ export default function HandsFreeCoach({
                   {latestJournal.muscle_focus}
                 </span>
                 <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold">
-                  Readiness {latestJournal.recovery_score}/10
+                  {ui.readinessLabel} {latestJournal.recovery_score}/10
                 </span>
               </div>
               <p className="text-xs text-[#1A1A1A] italic">
@@ -462,8 +465,7 @@ export default function HandsFreeCoach({
             </div>
           ) : (
             <div className="rounded-xl bg-[#F8F7FC] border border-dashed border-slate-200 p-3 text-xs text-[#6E6E6E]">
-              No recovery journals dictated yet. Record or upload an audio clip
-              above!
+              {ui.noJournalsYet}
             </div>
           )}
         </div>
@@ -479,18 +481,17 @@ export default function HandsFreeCoach({
       <div className="mt-auto border-t border-slate-100 pt-3">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
           <h3 className="text-xs font-bold uppercase tracking-wider text-[#1A1A1A] flex items-center gap-1.5">
-            <Dumbbell className="h-3.5 w-3.5 text-[#7C3AED]" /> Auto-Logged
-            Today ({logs.length + mealScans.length})
+            <Dumbbell className="h-3.5 w-3.5 text-[#7C3AED]" /> {ui.autoLoggedToday} ({logs.length + mealScans.length})
           </h3>
           <div className="flex items-center gap-2 text-xs font-semibold">
             <span className="text-[#D97706] flex items-center gap-1">
               <Flame className="h-3.5 w-3.5 text-[#F59E0B]" />
-              {logs.reduce((acc, x) => acc + (x.calories_est || 0), 0)} burned
+              {logs.reduce((acc, x) => acc + (x.calories_est || 0), 0)} {ui.burnedLabel}
             </span>
             {mealScans.length > 0 && (
               <span className="text-[#16A34A] flex items-center gap-1">
                 <Utensils className="h-3 w-3" />
-                {mealScans.reduce((acc, m) => acc + (m.calories_est || 0), 0)} kcal eaten
+                {mealScans.reduce((acc, m) => acc + (m.calories_est || 0), 0)} {ui.eatenLabel}
               </span>
             )}
           </div>
@@ -498,7 +499,7 @@ export default function HandsFreeCoach({
 
         {logs.length === 0 && mealScans.length === 0 ? (
           <p className="text-xs text-[#6E6E6E]">
-            No sets or meals logged yet — tap a quick chip or speak into the mic!
+            {ui.noSetsOrMeals}
           </p>
         ) : (
           <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">

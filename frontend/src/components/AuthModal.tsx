@@ -9,13 +9,20 @@ import {
   logoutMember,
   registerMember,
 } from "@/lib/api";
+import { getUiStrings } from "@/lib/i18n";
 
 interface Props {
   user: AuthUser | null;
+  languageCode?: string;
   onAuthChange: (user: AuthUser | null) => Promise<void>;
 }
 
-export default function AuthModal({ user, onAuthChange }: Props) {
+export default function AuthModal({
+  user,
+  languageCode = "hi-IN",
+  onAuthChange,
+}: Props) {
+  const ui = getUiStrings(languageCode);
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<"register" | "login">("register");
   const [username, setUsername] = useState("");
@@ -36,7 +43,6 @@ export default function AuthModal({ user, onAuthChange }: Props) {
       setError("Password must be at least 4 characters.");
       return;
     }
-
     setBusy(true);
     try {
       const res =
@@ -71,7 +77,7 @@ export default function AuthModal({ user, onAuthChange }: Props) {
           {user.display_name}
         </span>
         <span className="hidden md:inline text-[10px] uppercase px-1.5 py-0.5 rounded bg-white/80 text-[#6D28D9]">
-          {user.role}
+          {user.role === "trainer" ? ui.trainerRole : ui.memberRole}
         </span>
         <button
           type="button"
@@ -94,10 +100,10 @@ export default function AuthModal({ user, onAuthChange }: Props) {
               <div className="bg-gradient-to-r from-[#A855F7] via-[#7C3AED] to-[#6D28D9] p-5 text-white flex items-start justify-between">
                 <div>
                   <h3 className="font-display font-extrabold text-lg">
-                    AkhadaAI Gym Member Access
+                    {ui.memberAccessTitle}
                   </h3>
                   <p className="text-xs text-purple-100 mt-0.5">
-                    Sync your personal sets, PRs &amp; diet across phone &amp; gym kiosk
+                    {ui.memberAccessSub}
                   </p>
                 </div>
                 <button
@@ -124,7 +130,7 @@ export default function AuthModal({ user, onAuthChange }: Props) {
                       : "text-[#6E6E6E]"
                   }`}
                 >
-                  <UserPlus className="h-3.5 w-3.5" /> Join Gym
+                  <UserPlus className="h-3.5 w-3.5" /> {ui.joinGym}
                 </button>
                 <button
                   type="button"
@@ -138,13 +144,13 @@ export default function AuthModal({ user, onAuthChange }: Props) {
                       : "text-[#6E6E6E]"
                   }`}
                 >
-                  <LogIn className="h-3.5 w-3.5" /> Sign In
+                  <LogIn className="h-3.5 w-3.5" /> {ui.signIn}
                 </button>
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-3 text-xs">
                 <label className="block">
-                  <span className="font-medium text-[#6E6E6E]">Username</span>
+                  <span className="font-medium text-[#6E6E6E]">{ui.usernameLabel}</span>
                   <input
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
@@ -157,7 +163,7 @@ export default function AuthModal({ user, onAuthChange }: Props) {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <label className="block">
                       <span className="font-medium text-[#6E6E6E]">
-                        Display Name
+                        {ui.displayNameLabel}
                       </span>
                       <input
                         value={displayName}
@@ -167,7 +173,7 @@ export default function AuthModal({ user, onAuthChange }: Props) {
                       />
                     </label>
                     <label className="block">
-                      <span className="font-medium text-[#6E6E6E]">Role</span>
+                      <span className="font-medium text-[#6E6E6E]">{ui.roleLabel}</span>
                       <select
                         value={role}
                         onChange={(e) =>
@@ -177,15 +183,15 @@ export default function AuthModal({ user, onAuthChange }: Props) {
                         }
                         className="mt-1 w-full rounded-xl bg-[#F8F7FC] border border-slate-200 px-3 py-2.5 text-sm text-[#1A1A1A] focus:outline-none focus:border-[#7C3AED]"
                       >
-                        <option value="member">Gym Member</option>
-                        <option value="trainer">Gym Trainer</option>
+                        <option value="member">{ui.memberRole}</option>
+                        <option value="trainer">{ui.trainerRole}</option>
                       </select>
                     </label>
                   </div>
                 )}
 
                 <label className="block">
-                  <span className="font-medium text-[#6E6E6E]">Password</span>
+                  <span className="font-medium text-[#6E6E6E]">{ui.passwordLabel}</span>
                   <input
                     type="password"
                     value={password}
@@ -209,8 +215,8 @@ export default function AuthModal({ user, onAuthChange }: Props) {
                   {busy
                     ? "Signing in..."
                     : mode === "register"
-                    ? "Create Member Account"
-                    : "Sign In to My Akhada"}
+                    ? ui.createAccountBtn
+                    : ui.signInBtn}
                 </button>
               </form>
             </div>
@@ -231,8 +237,8 @@ export default function AuthModal({ user, onAuthChange }: Props) {
         className="inline-flex items-center gap-1.5 text-xs px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#1A1A1A] hover:bg-[#333333] text-white font-semibold whitespace-nowrap cursor-pointer transition shrink-0"
       >
         <LogIn className="h-3.5 w-3.5" />
-        <span className="hidden sm:inline">Member Login</span>
-        <span className="sm:hidden">Login</span>
+        <span className="hidden sm:inline">{ui.memberLogin}</span>
+        <span className="sm:hidden">{ui.loginShort}</span>
       </button>
       {modalNode}
     </>

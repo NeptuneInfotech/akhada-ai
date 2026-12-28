@@ -26,6 +26,7 @@ import {
   generateWeeklyCard,
   saveWeeklyCard,
 } from "@/lib/api";
+import { getUiStrings } from "@/lib/i18n";
 
 interface Props {
   logs: WorkoutLog[];
@@ -253,6 +254,21 @@ export default function DailyGymCardModal({
     useState<WeeklyDayPlan[]>(activeSchedule);
 
   const todayName = getTodayName();
+  const ui = getUiStrings(languageCode);
+  const ENGLISH_DAYS = [
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+  ];
+  const todayDisplayName = ui.dayNames[new Date().getDay()] || todayName;
+  const localizeDay = (day: string) => {
+    const idx = ENGLISH_DAYS.indexOf(day);
+    return idx >= 0 ? ui.dayNames[idx] : day;
+  };
   const todayPlan =
     activeSchedule.find((d) => d.day === todayName) || activeSchedule[0];
 
@@ -549,16 +565,17 @@ export default function DailyGymCardModal({
                     {activeMemberName} · {activeGoal}
                   </p>
                   <h3 className="font-display font-extrabold text-lg sm:text-xl mt-0.5">
-                    Member Workout Gym Card (Mon–Sun)
+                    {ui.weeklyCardHeading}
                   </h3>
                   <p className="text-xs text-purple-100 mt-0.5">
-                    Today ({todayName}): <strong>{todayPlan.focus}</strong>
+                    {ui.todayBadge} ({todayDisplayName}):{" "}
+                    <strong>{todayPlan.focus}</strong>
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  aria-label="Close Gym Card"
+                  aria-label={ui.weeklyCardHeading}
                   className="p-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer shrink-0"
                 >
                   <X className="h-4 w-4" />
@@ -578,7 +595,7 @@ export default function DailyGymCardModal({
                     }`}
                   >
                     <CalendarDays className="h-3.5 w-3.5" />
-                    Mon–Sat + Sun Rest Card
+                    {ui.weeklyTab}
                   </button>
                   <button
                     type="button"
@@ -590,7 +607,7 @@ export default function DailyGymCardModal({
                     }`}
                   >
                     <Award className="h-3.5 w-3.5" />
-                    Today&apos;s PR Summary ({logs.length})
+                    {ui.todayPrTab} ({logs.length})
                   </button>
                 </div>
 
@@ -601,31 +618,31 @@ export default function DailyGymCardModal({
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <div>
                           <label className="block text-[10px] font-bold uppercase text-[#6E6E6E] mb-0.5">
-                            Member Name
+                            {ui.memberNameLabel}
                           </label>
                           <input
                             value={draftName}
                             onChange={(e) => setDraftName(e.target.value)}
                             className="w-full rounded-xl bg-white border border-slate-200 px-3 py-1.5 text-xs text-[#1A1A1A]"
-                            placeholder="e.g. Rahul Patel"
+                            placeholder={ui.yourNamePlaceholder}
                           />
                         </div>
                         <div>
                           <label className="block text-[10px] font-bold uppercase text-[#6E6E6E] mb-0.5">
-                            Fitness Goal
+                            {ui.fitnessGoalLabel}
                           </label>
                           <input
                             value={draftGoal}
                             onChange={(e) => setDraftGoal(e.target.value)}
                             className="w-full rounded-xl bg-white border border-slate-200 px-3 py-1.5 text-xs text-[#1A1A1A]"
-                            placeholder="e.g. Fat Loss / Muscle Gain"
+                            placeholder={ui.todayFocusPlaceholder}
                           />
                         </div>
                       </div>
 
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="text-[11px] font-semibold text-[#6E6E6E] mr-1">
-                          Quick Splits:
+                          {ui.quickSplitsLabel}
                         </span>
                         <button
                           type="button"
@@ -638,7 +655,7 @@ export default function DailyGymCardModal({
                           }
                           className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white hover:bg-[#EDE7FB] border border-slate-200 text-[#1A1A1A] cursor-pointer"
                         >
-                          6-Day Gym Split
+                          {ui.splitBro}
                         </button>
                         <button
                           type="button"
@@ -648,7 +665,7 @@ export default function DailyGymCardModal({
                           }
                           className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white hover:bg-[#EDE7FB] border border-slate-200 text-[#1A1A1A] cursor-pointer"
                         >
-                          Push / Pull / Legs
+                          {ui.splitPpl}
                         </button>
                         <button
                           type="button"
@@ -658,7 +675,7 @@ export default function DailyGymCardModal({
                           }
                           className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white hover:bg-[#EDE7FB] border border-slate-200 text-[#1A1A1A] cursor-pointer"
                         >
-                          Fat Loss + HIIT
+                          {ui.splitFatLoss}
                         </button>
                         <button
                           type="button"
@@ -667,7 +684,7 @@ export default function DailyGymCardModal({
                           className="ml-auto text-[11px] font-bold px-3 py-1 rounded-full bg-[#EDE7FB] hover:bg-[#E2D4FA] text-[#6D28D9] inline-flex items-center gap-1 cursor-pointer"
                         >
                           <Sparkles className="h-3 w-3" />
-                          {generating ? "Generating..." : "AI Custom Split"}
+                          {generating ? ui.generatingSplit : ui.aiCustomSplit}
                         </button>
                       </div>
                     </div>
@@ -707,16 +724,16 @@ export default function DailyGymCardModal({
                                       : "text-[#7C3AED]"
                                   }`}
                                 >
-                                  {item.day}
+                                  {localizeDay(item.day)}
                                 </span>
                                 {isToday && (
                                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#7C3AED] text-white">
-                                    TODAY
+                                    {ui.todayBadge}
                                   </span>
                                 )}
                                 {item.is_rest && (
                                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-900">
-                                    REST DAY
+                                    {ui.restDayBadge}
                                   </span>
                                 )}
                               </div>
@@ -736,7 +753,7 @@ export default function DailyGymCardModal({
                                     }}
                                     className="accent-[#7C3AED]"
                                   />
-                                  Rest day
+                                  {ui.restDayBadge}
                                 </label>
                               )}
                             </div>
@@ -754,7 +771,7 @@ export default function DailyGymCardModal({
                                     setDraftSchedule(next);
                                   }}
                                   className="w-full rounded-lg bg-white border border-slate-200 px-2.5 py-1 text-xs font-bold text-[#1A1A1A]"
-                                  placeholder="Muscle group / Split focus"
+                                  placeholder={ui.fitnessGoalLabel}
                                 />
                                 <input
                                   value={item.exercises}
@@ -767,7 +784,7 @@ export default function DailyGymCardModal({
                                     setDraftSchedule(next);
                                   }}
                                   className="w-full rounded-lg bg-white border border-slate-200 px-2.5 py-1 text-xs text-[#52525B]"
-                                  placeholder="Exercises (e.g. Bench 4x10 · Fly 3x12)"
+                                  placeholder={ui.todayFocusPlaceholder}
                                 />
                               </div>
                             ) : (
@@ -794,7 +811,7 @@ export default function DailyGymCardModal({
                           className="flex-1 rounded-xl astro-btn-primary py-2.5 px-4 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <Save className="h-3.5 w-3.5" />
-                          {saving ? "Saving..." : "Save Member Card"}
+                          {saving ? ui.savingCard : ui.saveMemberCard}
                         </button>
                       ) : (
                         <button
@@ -803,7 +820,7 @@ export default function DailyGymCardModal({
                           className="rounded-xl bg-[#F8F7FC] hover:bg-[#EDE7FB] border border-slate-200 text-[#1A1A1A] py-2.5 px-3.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                         >
                           <Edit3 className="h-3.5 w-3.5 text-[#7C3AED]" />
-                          Customize Days
+                          {ui.customizeDays}
                         </button>
                       )}
 
@@ -814,11 +831,11 @@ export default function DailyGymCardModal({
                       >
                         {downloaded ? (
                           <>
-                            <Check className="h-4 w-4" /> Mon–Sun Card Saved
+                            <Check className="h-4 w-4" /> {ui.cardSaved}
                           </>
                         ) : (
                           <>
-                            <Download className="h-4 w-4" /> Download Mon–Sun PNG
+                            <Download className="h-4 w-4" /> {ui.downloadMonSun}
                           </>
                         )}
                       </button>
@@ -830,7 +847,7 @@ export default function DailyGymCardModal({
                       <div className="rounded-2xl bg-[#F8F7FC] border border-slate-200 p-3.5">
                         <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#6E6E6E]">
                           <Dumbbell className="h-3.5 w-3.5 text-[#7C3AED]" />
-                          WORKOUT SETS
+                          {ui.workoutSetsStat}
                         </div>
                         <div className="font-display font-extrabold text-2xl text-[#1A1A1A] mt-1">
                           {logs.length}
@@ -839,16 +856,16 @@ export default function DailyGymCardModal({
                       <div className="rounded-2xl bg-[#F8F7FC] border border-slate-200 p-3.5">
                         <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#6E6E6E]">
                           <Flame className="h-3.5 w-3.5 text-amber-600" />
-                          ACTIVE BURN
+                          {ui.activeBurnStat}
                         </div>
                         <div className="font-display font-extrabold text-2xl text-[#1A1A1A] mt-1">
-                          {totalKcal} kcal
+                          {totalKcal} {ui.kcalLabel}
                         </div>
                       </div>
                       <div className="rounded-2xl bg-[#F8F7FC] border border-slate-200 p-3.5">
                         <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#6E6E6E]">
                           <Utensils className="h-3.5 w-3.5 text-emerald-600" />
-                          PROTEIN
+                          {ui.proteinLabel}
                         </div>
                         <div className="font-display font-extrabold text-2xl text-[#1A1A1A] mt-1">
                           {proteinLogged}/{targetProtein}g
@@ -857,14 +874,14 @@ export default function DailyGymCardModal({
                       <div className="rounded-2xl bg-[#F8F7FC] border border-slate-200 p-3.5">
                         <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#6E6E6E]">
                           <Award className="h-3.5 w-3.5 text-[#7C3AED]" />
-                          TOP LIFT PR
+                          {ui.topLiftStat}
                         </div>
                         <div className="font-display font-extrabold text-xl text-[#7C3AED] mt-1 truncate">
                           {topLift
                             ? topLift.weight_kg > 0
                               ? `${topLift.weight_kg}kg`
                               : `${topLift.reps} reps`
-                            : "Fresh Start"}
+                            : readinessScore}
                         </div>
                       </div>
                     </div>
@@ -872,7 +889,7 @@ export default function DailyGymCardModal({
                     {logs.length > 0 ? (
                       <div className="rounded-2xl bg-[#F8F7FC] border border-slate-200 p-3 max-h-36 overflow-y-auto space-y-1.5">
                         <div className="text-[11px] font-bold uppercase tracking-wider text-[#6E6E6E]">
-                          Your Logged Sets ({readinessScore})
+                          {ui.workoutSetsStat} ({readinessScore})
                         </div>
                         {logs.slice(0, 4).map((l) => (
                           <div
@@ -891,7 +908,8 @@ export default function DailyGymCardModal({
                       </div>
                     ) : (
                       <div className="rounded-2xl bg-[#EDE7FB]/50 border border-[#D8BBFB] p-3 text-xs text-[#6D28D9]">
-                        Today ({todayName}) focus: <strong>{todayPlan.focus}</strong> — log any set by voice or tap a quick preset chip!
+                        {ui.todayBadge} ({todayDisplayName}):{" "}
+                        <strong>{todayPlan.focus}</strong> — {todayPlan.exercises}
                       </div>
                     )}
 
@@ -903,11 +921,11 @@ export default function DailyGymCardModal({
                       >
                         {downloaded ? (
                           <>
-                            <Check className="h-4 w-4" /> PR Card Saved
+                            <Check className="h-4 w-4" /> {ui.cardSaved}
                           </>
                         ) : (
                           <>
-                            <Download className="h-4 w-4" /> Save Today PR PNG
+                            <Download className="h-4 w-4" /> {ui.saveTodayPng}
                           </>
                         )}
                       </button>
@@ -919,7 +937,7 @@ export default function DailyGymCardModal({
                           className="rounded-xl bg-[#F8F7FC] hover:bg-red-50 border border-slate-200 hover:border-red-200 text-[#6E6E6E] hover:text-red-600 py-2.5 px-3.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition"
                         >
                           <RotateCcw className="h-3.5 w-3.5" />
-                          {resetting ? "Clearing..." : "Clear Log"}
+                          {resetting ? "..." : ui.clearLog}
                         </button>
                       )}
                     </div>
@@ -941,7 +959,7 @@ export default function DailyGymCardModal({
       >
         <CalendarDays className="h-3.5 w-3.5 shrink-0" />
         <span>
-          Workout Card · {todayName.slice(0, 3)}: {todayPlan.focus}
+          {ui.workoutCard} · {todayDisplayName}: {todayPlan.focus}
         </span>
       </button>
       {modalNode}

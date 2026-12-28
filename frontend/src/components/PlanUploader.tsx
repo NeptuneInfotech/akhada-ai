@@ -17,6 +17,7 @@ import {
   translateSummary,
   uploadPlanDocument,
 } from "@/lib/api";
+import { getUiStrings } from "@/lib/i18n";
 
 interface Props {
   languageCode: string;
@@ -33,6 +34,7 @@ export default function PlanUploader({
   onPlanUploaded,
   onMealScanned,
 }: Props) {
+  const ui = getUiStrings(languageCode);
   const [tab, setTab] = useState<"pdf" | "meal">("pdf");
   const [busy, setBusy] = useState(false);
   const [translating, setTranslating] = useState(false);
@@ -152,9 +154,7 @@ export default function PlanUploader({
           </div>
           <div className="min-w-0">
             <h2 className="font-display font-bold text-[15px] text-[#1A1A1A] leading-tight">
-              {tab === "pdf"
-                ? "Workout / Diet PDF Parser"
-                : "Meal & Label Vision Scanner"}
+              {tab === "pdf" ? ui.pdfTitle : ui.mealVisionTitle}
             </h2>
             <p className="text-[11px] text-[#6E6E6E] truncate">
               {tab === "pdf"
@@ -179,7 +179,7 @@ export default function PlanUploader({
               : "text-[#6E6E6E] hover:text-[#1A1A1A]"
           }`}
         >
-          <FileText className="h-3.5 w-3.5" /> PDF Plan
+          <FileText className="h-3.5 w-3.5" /> {ui.pdfPlanTab}
         </button>
         <button
           type="button"
@@ -193,7 +193,7 @@ export default function PlanUploader({
               : "text-[#6E6E6E] hover:text-[#1A1A1A]"
           }`}
         >
-          <Camera className="h-3.5 w-3.5" /> Meal Vision
+          <Camera className="h-3.5 w-3.5" /> {ui.mealVisionTab}
         </button>
       </div>
 
@@ -204,17 +204,17 @@ export default function PlanUploader({
               <>
                 <Loader2 className="h-5 w-5 text-[#7C3AED] animate-spin" />
                 <span className="text-xs text-[#7C3AED] font-semibold">
-                  Parsing with Sarvam Document AI...
+                  {ui.parsingPdf}
                 </span>
               </>
             ) : (
               <>
                 <Upload className="h-5 w-5 text-[#7C3AED]" />
                 <span className="text-xs font-semibold text-[#1A1A1A]">
-                  Drop Trainer Workout / Diet PDF or Image
+                  {ui.dropPdf}
                 </span>
                 <span className="text-[11px] text-[#6E6E6E]">
-                  PDF, PNG, JPG up to 10 MB (Hindi / Regional / English)
+                  {ui.pdfSizeHint}
                 </span>
               </>
             )}
@@ -236,12 +236,12 @@ export default function PlanUploader({
                 <div className="flex gap-1.5 text-[11px] shrink-0">
                   {activePlan.parsed.daily_protein_g ? (
                     <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold">
-                      {activePlan.parsed.daily_protein_g}g protein
+                      {activePlan.parsed.daily_protein_g}g {ui.proteinLabel}
                     </span>
                   ) : null}
                   {activePlan.parsed.daily_calories ? (
                     <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-semibold">
-                      {activePlan.parsed.daily_calories} kcal
+                      {activePlan.parsed.daily_calories} {ui.kcalLabel}
                     </span>
                   ) : null}
                 </div>
@@ -274,16 +274,15 @@ export default function PlanUploader({
                   >
                     <Languages className="h-3 w-3 text-[#7C3AED]" />
                     {translating
-                      ? "Translating via Mayura..."
-                      : `Translate via Mayura (${languageCode})`}
+                      ? ui.translatingMayura
+                      : `${ui.translateMayura} (${languageCode})`}
                   </button>
                 </div>
               )}
             </div>
           ) : (
             <div className="rounded-xl bg-[#F8F7FC] border border-slate-200 px-3.5 py-2.5 text-[11px] text-[#6E6E6E]">
-              Extracts daily protein, calories &amp; exercises, then translates
-              summaries across 10 Indian languages.
+              {ui.pdfEmptyHint}
             </div>
           )}
         </>
@@ -292,7 +291,7 @@ export default function PlanUploader({
           <input
             value={mealNote}
             onChange={(e) => setMealNote(e.target.value)}
-            placeholder="Optional note (e.g. Post-workout thali or whey snack)"
+            placeholder={ui.mealNotePlaceholder}
             className="w-full rounded-xl bg-[#F8F7FC] border border-slate-200 px-3 py-1.5 text-xs text-[#1A1A1A] focus:outline-none focus:border-[#7C3AED]"
           />
           <label className="border-2 border-dashed border-[#D8BBFB] hover:border-[#7C3AED] rounded-xl p-3.5 flex flex-col items-center justify-center gap-1 cursor-pointer bg-[#F8F7FC] transition text-center">
@@ -300,17 +299,17 @@ export default function PlanUploader({
               <>
                 <Loader2 className="h-5 w-5 text-[#7C3AED] animate-spin" />
                 <span className="text-xs text-[#7C3AED] font-semibold">
-                  Analyzing macros via Token Factory...
+                  {ui.analyzingMeal}
                 </span>
               </>
             ) : (
               <>
                 <Camera className="h-5 w-5 text-[#7C3AED]" />
                 <span className="text-xs font-semibold text-[#1A1A1A]">
-                  Snap / Upload Indian Meal Plate or Food Label
+                  {ui.snapMeal}
                 </span>
                 <span className="text-[11px] text-[#6E6E6E]">
-                  Estimates protein, kcal, hidden sugar &amp; healthier gym swap
+                  {ui.mealUploadHint}
                 </span>
               </>
             )}
@@ -344,13 +343,13 @@ export default function PlanUploader({
                   <div className="font-bold text-[#1A1A1A]">
                     {latestMeal.calories_est}
                   </div>
-                  <div className="text-[#6E6E6E] text-[10px]">kcal</div>
+                  <div className="text-[#6E6E6E] text-[10px]">{ui.kcalLabel}</div>
                 </div>
                 <div className="rounded-lg bg-white border border-slate-200 py-1">
                   <div className="font-bold text-emerald-700">
                     {latestMeal.protein_g}g
                   </div>
-                  <div className="text-[#6E6E6E] text-[10px]">Protein</div>
+                  <div className="text-[#6E6E6E] text-[10px]">{ui.proteinLabel}</div>
                 </div>
                 <div className="rounded-lg bg-white border border-slate-200 py-1">
                   <div className="font-bold text-[#1A1A1A]">
@@ -366,7 +365,7 @@ export default function PlanUploader({
                 </div>
               </div>
               <p className="text-[11px] text-[#6E6E6E]">
-                <strong className="text-[#7C3AED]">Swap:</strong>{" "}
+                <strong className="text-[#7C3AED]">{ui.swapLabel}</strong>{" "}
                 {latestMeal.indian_swap}
               </p>
               <div className="flex items-start justify-between gap-2">
@@ -387,8 +386,7 @@ export default function PlanUploader({
             </div>
           ) : (
             <div className="rounded-xl bg-[#F8F7FC] border border-slate-200 px-3.5 py-2.5 text-[11px] text-[#6E6E6E]">
-              Powered by <strong>Token Factory (glm5.3-flash)</strong> Vision —
-              checks protein, hidden sugars &amp; gym-friendly Indian swaps.
+              {ui.mealEmptyHint}
             </div>
           )}
         </>

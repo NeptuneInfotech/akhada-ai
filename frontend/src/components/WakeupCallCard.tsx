@@ -23,6 +23,7 @@ import {
   postCloneVoice,
   postWakeupCall,
 } from "@/lib/api";
+import { getUiStrings } from "@/lib/i18n";
 
 interface Props {
   languageCode: string;
@@ -46,6 +47,7 @@ export default function WakeupCallCard({
   onCallCreated,
   onCallUpdated,
 }: Props) {
+  const ui = getUiStrings(languageCode);
   const [tab, setTab] = useState<"call" | "clone">("call");
   const [userName, setUserName] = useState("");
   const [phone, setPhone] = useState("");
@@ -214,7 +216,7 @@ export default function WakeupCallCard({
           </div>
           <div className="min-w-0">
             <h2 className="font-display font-bold text-[15px] text-[#1A1A1A] leading-snug">
-              Morning Wake-Up Call
+              {ui.wakeupTitle}
             </h2>
             <p className="text-[11px] text-[#6E6E6E] truncate">
               Spokiva PSTN · Sarvam 105B + Saaras + Bulbul
@@ -229,7 +231,7 @@ export default function WakeupCallCard({
           }`}
         >
           <Radio className="h-3 w-3 shrink-0" />
-          {spokivaReady ? "Spokiva Live" : "Browser Audio"}
+          {spokivaReady ? ui.spokivaLive : ui.browserAudio}
         </span>
       </div>
 
@@ -244,7 +246,7 @@ export default function WakeupCallCard({
               : "text-[#6E6E6E] hover:text-[#1A1A1A]"
           }`}
         >
-          <PhoneCall className="h-3.5 w-3.5" /> PSTN Call
+          <PhoneCall className="h-3.5 w-3.5" /> {ui.pstnCallTab}
         </button>
         <button
           type="button"
@@ -255,7 +257,7 @@ export default function WakeupCallCard({
               : "text-[#6E6E6E] hover:text-[#1A1A1A]"
           }`}
         >
-          <Mic2 className="h-3.5 w-3.5" /> Voice Clone
+          <Mic2 className="h-3.5 w-3.5" /> {ui.voiceCloneTab}
         </button>
       </div>
 
@@ -264,7 +266,7 @@ export default function WakeupCallCard({
           <div className="space-y-3.5 text-sm">
             <label className="block">
               <span className="text-xs font-medium text-[#6E6E6E]">
-                Your Name
+                {ui.yourName}
               </span>
               <input
                 value={userName}
@@ -279,7 +281,7 @@ export default function WakeupCallCard({
                     ? "border-[#E53935]"
                     : "border-slate-200 focus:border-[#7C3AED]"
                 }`}
-                placeholder="e.g. Aarav / Jayesh"
+                placeholder={ui.yourNamePlaceholder}
               />
               {fieldErrors.userName && (
                 <p className="mt-1 text-[11px] text-[#E53935] font-medium">
@@ -290,7 +292,7 @@ export default function WakeupCallCard({
 
             <label className="block">
               <span className="text-xs font-medium text-[#6E6E6E]">
-                Phone Number (Real +91 triggers Spokiva PSTN Call)
+                {ui.phoneLabel}
               </span>
               <input
                 type="tel"
@@ -319,7 +321,7 @@ export default function WakeupCallCard({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="block">
                 <span className="text-xs font-medium text-[#6E6E6E] flex items-center gap-1">
-                  <Clock className="h-3 w-3 text-[#7C3AED]" /> Alarm
+                  <Clock className="h-3 w-3 text-[#7C3AED]" /> {ui.alarmLabel}
                 </span>
                 <input
                   type="time"
@@ -344,7 +346,7 @@ export default function WakeupCallCard({
               </label>
               <label className="block">
                 <span className="text-xs font-medium text-[#6E6E6E]">
-                  Today&apos;s Focus (Optional)
+                  {ui.todayFocusLabel}
                 </span>
                 <input
                   value={goal}
@@ -359,7 +361,7 @@ export default function WakeupCallCard({
                       ? "border-[#E53935]"
                       : "border-slate-200 focus:border-[#7C3AED]"
                   }`}
-                  placeholder="e.g. Push Day & Cardio"
+                  placeholder={ui.todayFocusPlaceholder}
                 />
                 {fieldErrors.goal && (
                   <p className="mt-1 text-[11px] text-[#E53935] font-medium">
@@ -372,7 +374,7 @@ export default function WakeupCallCard({
             {clonedVoices.length > 0 && (
               <label className="block">
                 <span className="text-xs font-medium text-[#6E6E6E]">
-                  Coach Voice (Bulbul or Content Studio Clone)
+                  {ui.coachVoice} (Bulbul / Clone)
                 </span>
                 <select
                   value={selectedVoiceId}
@@ -391,7 +393,7 @@ export default function WakeupCallCard({
 
             <label className="flex items-center justify-between gap-2 rounded-xl bg-[#F8F7FC] border border-slate-200 px-3.5 py-2.5 cursor-pointer">
               <span className="text-xs font-medium text-[#1A1A1A]">
-                Place real phone call via Spokiva
+                {ui.placeRealCall}
               </span>
               <input
                 type="checkbox"
@@ -409,16 +411,14 @@ export default function WakeupCallCard({
             className="w-full rounded-xl astro-btn-primary font-semibold py-3 px-4 flex items-center justify-center gap-2 active:scale-[0.99] transition disabled:opacity-50 cursor-pointer"
           >
             <PhoneCall className="h-4 w-4 shrink-0" />
-            {loading ? "Dialing via Spokiva..." : "Call Me Now"}
+            {loading ? ui.dialingSpokiva : ui.callMeNow}
           </button>
         </>
       ) : (
         <div className="space-y-3.5 text-xs">
           <div className="rounded-xl bg-[#F8F7FC] border border-slate-200 p-3.5 space-y-3">
             <p className="text-[#6E6E6E] leading-relaxed">
-              Clone your own or your trainer&apos;s voice via{" "}
-              <strong className="text-[#1A1A1A]">Sarvam Content Studio</strong>{" "}
-              for personalized wake-up motivation.
+              {ui.cloneIntro}
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <input
@@ -447,13 +447,11 @@ export default function WakeupCallCard({
                 onChange={(e) => setConsent(e.target.checked)}
                 className="accent-[#7C3AED] mt-0.5 cursor-pointer"
               />
-              <span>
-                I confirm speaker consent to clone this voice for wake-up calls.
-              </span>
+              <span>{ui.cloneConsent}</span>
             </label>
             <label className="border border-dashed border-[#D8BBFB] hover:border-[#7C3AED] rounded-xl p-3 flex items-center justify-center gap-2 bg-white cursor-pointer font-semibold text-[#7C3AED]">
               <Upload className="h-4 w-4" />
-              {cloning ? "Cloning voice..." : "Upload 10s WAV / MP3 Sample"}
+              {cloning ? ui.cloningVoice : ui.uploadVoiceSample}
               <input
                 type="file"
                 accept=".wav,.mp3,.m4a,.ogg"
@@ -467,7 +465,7 @@ export default function WakeupCallCard({
           {clonedVoices.length > 0 && (
             <div className="space-y-1.5">
               <div className="text-[11px] font-bold uppercase tracking-wider text-[#6E6E6E]">
-                Saved Coach Voices ({clonedVoices.length})
+                {ui.savedVoices} ({clonedVoices.length})
               </div>
               {clonedVoices.map((v) => (
                 <div
@@ -512,7 +510,7 @@ export default function WakeupCallCard({
               <CheckCircle2 className="h-3.5 w-3.5 text-[#16A34A] shrink-0" />
               {latestCall.dispatch_mode === "spokiva_telephony"
                 ? `Spokiva PSTN · ${latestCall.status}`
-                : "Bulbul Browser Preview"}
+                : ui.browserAudio}
             </span>
             <div className="flex items-center gap-2.5 shrink-0">
               {latestCall.external_call_id && (
@@ -525,7 +523,7 @@ export default function WakeupCallCard({
                   <RefreshCw
                     className={`h-3 w-3 ${refreshing ? "animate-spin" : ""}`}
                   />
-                  Status
+                  {ui.recentStatusBtn}
                 </button>
               )}
               {activeAudio && (
@@ -534,7 +532,7 @@ export default function WakeupCallCard({
                   onClick={() => playBase64Audio(activeAudio)}
                   className="inline-flex items-center gap-1 text-[#6D28D9] font-semibold hover:underline whitespace-nowrap cursor-pointer"
                 >
-                  <Volume2 className="h-3.5 w-3.5" /> Replay
+                  <Volume2 className="h-3.5 w-3.5" /> {ui.replayBtn}
                 </button>
               )}
             </div>
@@ -548,8 +546,7 @@ export default function WakeupCallCard({
         </div>
       ) : (
         <div className="mt-auto rounded-xl bg-[#F8F7FC] border border-dashed border-slate-200 p-3.5 text-xs text-[#6E6E6E]">
-          Enter your +91 number and click <strong>Call Me Now</strong> —
-          Spokiva dials out with your custom Sarvam 105B wake-up script.
+          {ui.wakeupEmptyHint}
         </div>
       )}
     </section>

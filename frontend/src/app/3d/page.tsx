@@ -39,6 +39,7 @@ import {
   buildGymEnvironment,
 } from "@/lib/gymScene3d";
 import AuthModal from "@/components/AuthModal";
+import { getUiStrings } from "@/lib/i18n";
 
 const RECEPTION_GREETINGS: Record<string, string> = {
   "hi-IN": "Hi! Namaste! AkhadaAI Gym me aapka swagat hai. Aaj kaunsi workout karenge?",
@@ -46,6 +47,11 @@ const RECEPTION_GREETINGS: Record<string, string> = {
   "mr-IN": "Hi! Namaskar! AkhadaAI Gym madhe swagat aahe. Aaj kuthli workout karaychi?",
   "ta-IN": "Hi! Vanakkam! AkhadaAI Gym-ku varaverkirom. Innikku enna workout?",
   "te-IN": "Hi! Namaskaram! AkhadaAI Gym ki swagatham. Eeroju em workout?",
+  "kn-IN": "Hi! Namaskara! AkhadaAI Gym ge swagata. Ivattu yava workout?",
+  "ml-IN": "Hi! Namaskaram! AkhadaAI Gym-ilekku swagatham. Innu enthu workout aanu?",
+  "bn-IN": "Hi! Nomoshkar! AkhadaAI Gym-e apnake swagoto. Aaj kon workout korben?",
+  "pa-IN": "Hi! Sat Sri Akal! AkhadaAI Gym vich tuhada swagat hai. Ajj ki workout hai?",
+  "od-IN": "Hi! Namaskar! AkhadaAI Gym re apananku swagata. Aji kou workout karibe?",
   "en-IN": "Hi there! Welcome to AkhadaAI Gym Studio! Tap any station or log a set.",
 };
 
@@ -72,6 +78,7 @@ export default function Akhada3DCampusPage() {
   const [busy, setBusy] = useState(false);
 
   const langPack = getLanguagePack(languageCode);
+  const ui = getUiStrings(languageCode);
 
   useEffect(() => {
     const stored = getStoredAuthUser();
@@ -408,22 +415,26 @@ export default function Akhada3DCampusPage() {
               className="inline-flex items-center gap-1 text-xs font-semibold px-2 sm:px-3 py-1.5 rounded-xl bg-[#F8F7FC] hover:bg-[#EDE7FB] border border-slate-200 text-[#1A1A1A] shrink-0"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Dashboard</span>
-              <span className="sm:hidden">Back</span>
+              <span className="hidden sm:inline">{ui.dashboardBtn}</span>
+              <span className="sm:hidden">{ui.backBtn}</span>
             </Link>
             <div className="min-w-0">
               <h1 className="font-display font-extrabold text-sm sm:text-lg text-[#1A1A1A] truncate">
                 <span className="hidden sm:inline text-[#7C3AED]">AkhadaAI </span>
-                3D Gym<span className="hidden md:inline"> Studio</span>
+                {ui.studioTitle}
               </h1>
               <p className="text-[11px] text-[#6E6E6E] hidden md:block">
-                WASD / Arrows to walk · Drag view to look · Fullscreen supported
+                WASD / Arrows · {ui.walkToEquipment} · {ui.fullScreenBtn}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <AuthModal user={authUser} onAuthChange={handleAuthChange} />
+            <AuthModal
+              user={authUser}
+              onAuthChange={handleAuthChange}
+              languageCode={languageCode}
+            />
             <select
               value={languageCode}
               onChange={(e) => setLanguageCode(e.target.value)}
@@ -458,21 +469,21 @@ export default function Akhada3DCampusPage() {
             {/* Top-Left Active Station Pill */}
             <div className="absolute top-3 left-3 bg-[#161824]/85 backdrop-blur px-3 py-1.5 rounded-full border border-purple-400/30 text-xs font-semibold text-white flex items-center gap-1.5 shadow-sm pointer-events-none max-w-[54%] sm:max-w-[65%]">
               <Compass className="h-3.5 w-3.5 text-[#A855F7] shrink-0" />
-              <span className="truncate">{currentZone.title}</span>
+              <span className="truncate">{ui.stationTitle[currentZone.id]}</span>
             </div>
 
             {/* Top-Right Reset Camera & Fullscreen Controls */}
             <div className="absolute top-3 right-3 flex items-center gap-1.5">
               <button
                 type="button"
-                title="Reset camera angle"
+                title={ui.resetBtn}
                 onClick={() => {
                   cameraYawRef.current = 0;
                 }}
                 className="bg-[#161824]/85 hover:bg-slate-700 backdrop-blur px-2.5 py-1.5 rounded-full border border-slate-500/40 text-xs font-semibold text-white flex items-center gap-1 shadow-md cursor-pointer transition"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Reset</span>
+                <span className="hidden sm:inline">{ui.resetBtn}</span>
               </button>
               <button
                 type="button"
@@ -482,12 +493,12 @@ export default function Akhada3DCampusPage() {
                 {isFullscreen ? (
                   <>
                     <Minimize2 className="h-3.5 w-3.5" />
-                    <span>Exit Fullscreen</span>
+                    <span>{ui.exitFullscreenBtn}</span>
                   </>
                 ) : (
                   <>
                     <Maximize2 className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">Full Screen</span>
+                    <span className="hidden sm:inline">{ui.fullScreenBtn}</span>
                   </>
                 )}
               </button>
@@ -501,7 +512,7 @@ export default function Akhada3DCampusPage() {
                 </div>
                 <div className="text-xs text-[#1A1A1A] min-w-0">
                   <div className="font-bold text-[#7C3AED] flex items-center gap-1">
-                    <Sparkles className="h-3 w-3" /> Diya · Receptionist
+                    <Sparkles className="h-3 w-3" /> {ui.receptionistTitle}
                   </div>
                   <p className="mt-0.5 leading-snug">{greetingText}</p>
                 </div>
@@ -516,10 +527,11 @@ export default function Akhada3DCampusPage() {
                 </div>
                 <div className="text-xs text-[#1A1A1A] min-w-0">
                   <div className="font-bold text-emerald-700">
-                    Coach Vikram · Trainer
+                    {ui.trainerTitle}
                   </div>
                   <p className="mt-0.5 leading-snug">
-                    Hey {authUser?.display_name || "Champ"}! Cardio + workout split ready hai — Dictate notes record karo ya plan check karo!
+                    {authUser?.display_name ? `${authUser.display_name} — ` : ""}
+                    {ui.stationSub.trainer}
                   </p>
                 </div>
               </div>
@@ -539,13 +551,13 @@ export default function Akhada3DCampusPage() {
                         : "bg-slate-800 text-slate-200 hover:bg-slate-700"
                     }`}
                   >
-                    {z.shortLabel}
+                    {ui.stationShort[z.id]}
                   </button>
                 ))}
               </div>
             ) : (
               <div className="hidden sm:flex absolute bottom-3 left-3 bg-[#161824]/85 backdrop-blur px-3 py-1.5 rounded-full border border-slate-600/40 text-[11px] font-medium text-slate-200 pointer-events-none">
-                WASD / Arrows to walk · Drag mouse to look · Receptionist waves when you approach!
+                WASD / Arrows · {ui.walkToEquipment}
               </div>
             )}
           </div>
@@ -562,9 +574,11 @@ export default function Akhada3DCampusPage() {
                     : "bg-white border-slate-200 text-[#1A1A1A] hover:border-[#D8BBFB]"
                 }`}
               >
-                <div className="text-xs font-bold truncate">{z.shortLabel}</div>
+                <div className="text-xs font-bold truncate">
+                  {ui.stationShort[z.id]}
+                </div>
                 <div className="text-[11px] opacity-75 truncate mt-0.5">
-                  Walk to equipment
+                  {ui.walkToEquipment}
                 </div>
               </button>
             ))}
@@ -577,10 +591,10 @@ export default function Akhada3DCampusPage() {
               {currentZone.sarvamStack}
             </span>
             <h2 className="font-display font-bold text-lg text-[#1A1A1A] mt-2">
-              {currentZone.title}
+              {ui.stationTitle[currentZone.id]}
             </h2>
             <p className="text-xs text-[#6E6E6E] mt-0.5">
-              {currentZone.subtitle}
+              {ui.stationSub[currentZone.id]}
             </p>
           </div>
 
@@ -604,7 +618,7 @@ export default function Akhada3DCampusPage() {
                   value={setInput}
                   onChange={(e) => setSetInput(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleLogSet()}
-                  placeholder="e.g. Bench press 60kg 10 reps done"
+                  placeholder={langPack.quickPrompts[0]}
                   className="flex-1 min-w-0 rounded-xl bg-[#F8F7FC] border border-slate-200 px-3 py-2 text-xs text-[#1A1A1A]"
                 />
                 <button
@@ -613,7 +627,7 @@ export default function Akhada3DCampusPage() {
                   onClick={() => handleLogSet()}
                   className="astro-btn-primary rounded-xl px-3.5 py-2 text-xs font-semibold flex items-center gap-1 cursor-pointer"
                 >
-                  <Send className="h-3.5 w-3.5" /> Log
+                  <Send className="h-3.5 w-3.5" /> {ui.logBtn}
                 </button>
               </div>
               {coachFeedback && (
@@ -624,11 +638,13 @@ export default function Akhada3DCampusPage() {
               <div className="rounded-xl bg-[#F8F7FC] border border-slate-200 p-3 flex items-center justify-between text-xs">
                 <span className="font-semibold text-[#6E6E6E] flex items-center gap-1.5">
                   <Dumbbell className="h-3.5 w-3.5 text-[#7C3AED]" />{" "}
-                  {authUser ? `${authUser.display_name}'s Sets` : "My Session Sets"}
+                  {authUser
+                    ? `${authUser.display_name} · ${ui.setsPlural}`
+                    : ui.mySessionSets}
                 </span>
                 <span className="font-bold text-[#1A1A1A]">
-                  {snapshot?.workout_logs.length ?? 0} sets ·{" "}
-                  {snapshot?.totals.total_calories_est ?? 0} kcal
+                  {snapshot?.workout_logs.length ?? 0} {ui.setsPlural} ·{" "}
+                  {snapshot?.totals.total_calories_est ?? 0} {ui.kcalLabel}
                 </span>
               </div>
             </div>
@@ -637,7 +653,9 @@ export default function Akhada3DCampusPage() {
           {currentZone.id === "reception" && (
             <div className="space-y-3">
               <div className="rounded-xl bg-pink-50 border border-pink-200 p-3 text-xs text-[#1A1A1A]">
-                <span className="font-bold text-pink-700">Diya (Receptionist):</span>{" "}
+                <span className="font-bold text-pink-700">
+                  {ui.receptionistTitle}:
+                </span>{" "}
                 {greetingText}
               </div>
               <input
@@ -645,8 +663,8 @@ export default function Akhada3DCampusPage() {
                 onChange={(e) => setCallName(e.target.value)}
                 placeholder={
                   authUser
-                    ? `Member: ${authUser.display_name}`
-                    : "Your name (e.g. Rahul)"
+                    ? authUser.display_name
+                    : ui.yourNamePlaceholder
                 }
                 className="w-full rounded-xl bg-[#F8F7FC] border border-slate-200 px-3 py-2 text-xs text-[#1A1A1A]"
               />
@@ -656,7 +674,7 @@ export default function Akhada3DCampusPage() {
                 onClick={handleQuickPreviewCall}
                 className="w-full astro-btn-primary rounded-xl py-2.5 px-4 text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer"
               >
-                <Bell className="h-4 w-4" /> Hear Morning Coach Script ({langPack.label})
+                <Bell className="h-4 w-4" /> {ui.hearMorningScript} ({langPack.label})
               </button>
               {callStatus && (
                 <div className="rounded-xl bg-[#F8F7FC] border border-slate-200 p-3 text-xs text-[#1A1A1A]">
@@ -667,7 +685,7 @@ export default function Akhada3DCampusPage() {
                 href="/#wakeup"
                 className="block text-center text-xs font-semibold text-[#7C3AED] hover:underline"
               >
-                Open Full Spokiva PSTN Dialer &amp; Voice Clone →
+                {ui.openFullSpokiva}
               </Link>
             </div>
           )}
@@ -692,7 +710,7 @@ export default function Akhada3DCampusPage() {
                   value={excuseInput}
                   onChange={(e) => setExcuseInput(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleJudgeExcuse()}
-                  placeholder="Ask e.g. 2 gulab jamun & samosa today?"
+                  placeholder={`${ui.judgeInputPrefix} ${langPack.excusePresets[0] || ""}`}
                   className="flex-1 min-w-0 rounded-xl bg-[#F8F7FC] border border-slate-200 px-3 py-2 text-xs text-[#1A1A1A]"
                 />
                 <button
@@ -701,7 +719,7 @@ export default function Akhada3DCampusPage() {
                   onClick={() => handleJudgeExcuse()}
                   className="astro-btn-primary rounded-xl px-3.5 py-2 text-xs font-semibold flex items-center gap-1 cursor-pointer"
                 >
-                  <ShieldAlert className="h-3.5 w-3.5" /> Judge
+                  <ShieldAlert className="h-3.5 w-3.5" /> {ui.judgeBtn}
                 </button>
               </div>
               {excuseVerdict && (
@@ -711,10 +729,11 @@ export default function Akhada3DCampusPage() {
               )}
               <div className="rounded-xl bg-[#F8F7FC] border border-slate-200 p-3 flex items-center justify-between text-xs">
                 <span className="font-semibold text-[#6E6E6E] flex items-center gap-1.5">
-                  <Utensils className="h-3.5 w-3.5 text-emerald-600" /> Scanned Meals
+                  <Utensils className="h-3.5 w-3.5 text-emerald-600" />{" "}
+                  {ui.scannedMealsLabel}
                 </span>
                 <span className="font-bold text-[#1A1A1A]">
-                  {snapshot?.meal_scans?.length ?? 0} scans
+                  {snapshot?.meal_scans?.length ?? 0}
                 </span>
               </div>
             </div>
@@ -724,28 +743,29 @@ export default function Akhada3DCampusPage() {
             <div className="space-y-3 text-xs">
               <div className="rounded-xl bg-[#F8F7FC] border border-slate-200 p-3 space-y-1">
                 <div className="font-semibold text-[#6E6E6E] flex items-center gap-1.5">
-                  <FileText className="h-3.5 w-3.5 text-[#7C3AED]" /> Active Document AI Plan
+                  <FileText className="h-3.5 w-3.5 text-[#7C3AED]" />{" "}
+                  {ui.pdfTitle}
                 </div>
                 <div className="font-bold text-[#1A1A1A]">
-                  {snapshot?.plans[0]?.parsed?.title ||
-                    "Upload a Trainer PDF on main dashboard"}
+                  {snapshot?.plans[0]?.parsed?.title || ui.pdfEmptyHint}
                 </div>
               </div>
               <div className="rounded-xl bg-[#F8F7FC] border border-slate-200 p-3 space-y-1">
                 <div className="font-semibold text-[#6E6E6E] flex items-center gap-1.5">
-                  <Flame className="h-3.5 w-3.5 text-amber-600" /> Latest Dictate Readiness
+                  <Flame className="h-3.5 w-3.5 text-amber-600" />{" "}
+                  {ui.readinessLabel}
                 </div>
                 <div className="font-bold text-[#1A1A1A]">
                   {snapshot?.dictation_journals?.[0]
                     ? `${snapshot.dictation_journals[0].recovery_score}/10 — ${snapshot.dictation_journals[0].muscle_focus}`
-                    : "Record a post-workout note in Dictate tab"}
+                    : ui.noJournalsYet}
                 </div>
               </div>
               <Link
                 href="/#plans"
                 className="block text-center font-semibold text-[#7C3AED] hover:underline"
               >
-                Upload Meal Photo or Workout PDF →
+                {ui.uploadMealOrPdfLink}
               </Link>
             </div>
           )}
@@ -756,7 +776,7 @@ export default function Akhada3DCampusPage() {
               onClick={() => playBase64Audio(lastAudio)}
               className="mt-auto rounded-xl bg-[#EDE7FB] hover:bg-[#E2D4FA] text-[#6D28D9] py-2 px-3 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Volume2 className="h-3.5 w-3.5" /> Replay Coach Audio
+              <Volume2 className="h-3.5 w-3.5" /> {ui.replayBtn}
             </button>
           )}
         </div>

@@ -27,6 +27,7 @@ import {
   setActiveWorkspaceMode,
 } from "@/lib/api";
 import { LANGUAGE_LIST, getLanguagePack } from "@/lib/languages";
+import { getUiStrings } from "@/lib/i18n";
 import WakeupCallCard from "@/components/WakeupCallCard";
 import HandsFreeCoach from "@/components/HandsFreeCoach";
 import PlanUploader from "@/components/PlanUploader";
@@ -54,6 +55,7 @@ export default function HomePage() {
   const [showGuide, setShowGuide] = useState(true);
 
   const langPack = getLanguagePack(languageCode);
+  const ui = getUiStrings(languageCode);
 
   useEffect(() => {
     let cancelled = false;
@@ -154,7 +156,7 @@ export default function HomePage() {
                 </span>
               </div>
               <p className="text-xs text-[#6E6E6E] hidden sm:block truncate">
-                Voice-First Indian AI Gym &amp; Accountability Coach
+                {ui.headerSubtitle}
               </p>
             </div>
           </div>
@@ -165,10 +167,14 @@ export default function HomePage() {
               className="hidden sm:inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-xl bg-[#EDE7FB] hover:bg-[#E2D4FA] text-[#6D28D9] font-semibold whitespace-nowrap transition"
             >
               <Box className="h-3.5 w-3.5" />
-              <span>3D Gym</span>
+              <span>{ui.nav3dGym}</span>
             </Link>
 
-            <AuthModal user={authUser} onAuthChange={handleAuthChange} />
+            <AuthModal
+              user={authUser}
+              languageCode={languageCode}
+              onAuthChange={handleAuthChange}
+            />
 
             <div className="hidden xl:flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-[#F8F7FC] border border-slate-200 text-[#1A1A1A] font-medium whitespace-nowrap">
               <span
@@ -191,7 +197,7 @@ export default function HomePage() {
               <PhoneCall className="h-3.5 w-3.5 text-[#7C3AED]" />
               <span>
                 {snapshot.integrations?.spokiva_telephony_configured
-                  ? "Spokiva Voice AI Live"
+                  ? ui.spokivaLive
                   : "Spokiva Ready"}
               </span>
             </div>
@@ -245,7 +251,7 @@ export default function HomePage() {
                 }`}
               >
                 <UserCheck className="h-3 w-3" />
-                My Log
+                {ui.myLog}
               </button>
               <button
                 type="button"
@@ -256,23 +262,23 @@ export default function HomePage() {
                     : "text-[#6E6E6E] hover:text-[#1A1A1A]"
                 }`}
               >
-                Sample Demo
+                {ui.sampleDemo}
               </button>
             </div>
 
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#EDE7FB] text-[#6D28D9] text-xs font-semibold">
               <Dumbbell className="h-3.5 w-3.5 shrink-0" />
               {snapshot.workout_logs.length === 1
-                ? "1 Set"
-                : `${snapshot.workout_logs.length} Sets`}
+                ? `1 ${ui.setSingular}`
+                : `${snapshot.workout_logs.length} ${ui.setsPlural}`}
             </span>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200/60 text-xs font-semibold">
               <Flame className="h-3.5 w-3.5 shrink-0" />
-              {totalKcal} kcal burned
+              {totalKcal} {ui.kcalBurned}
             </span>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/60 text-xs font-semibold">
               <Utensils className="h-3.5 w-3.5 shrink-0" />
-              {totalProtein}/{targetProtein}g Protein · {mealCalories} kcal
+              {totalProtein}/{targetProtein}g {ui.proteinLabel} · {mealCalories} {ui.kcalLabel}
             </span>
             <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F8F7FC] border border-slate-200 text-[#1A1A1A] text-xs font-semibold">
               <Sparkles className="h-3.5 w-3.5 text-[#7C3AED]" />
@@ -302,14 +308,14 @@ export default function HomePage() {
         {isPersonalEmpty && (
           <div className="rounded-xl bg-[#EDE7FB]/70 border border-[#D8BBFB] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#6D28D9]">
             <span>
-              <strong>Your Personal Log is fresh &amp; isolated</strong> ({activeSessionId}) — only your own sets, meals, and calls appear here.
+              <strong>{ui.freshLogTitle}</strong> ({activeSessionId}) — {ui.freshLogDesc}
             </span>
             <button
               type="button"
               onClick={() => handleWorkspaceSwitch("demo")}
               className="font-bold underline hover:opacity-80 cursor-pointer shrink-0"
             >
-              Preview Sample Demo Data →
+              {ui.previewSampleDemo}
             </button>
           </div>
         )}
@@ -320,18 +326,18 @@ export default function HomePage() {
             <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-1 sm:gap-2 min-w-0">
               <span className="inline-flex items-center gap-1 font-bold text-[#7C3AED]">
                 <Compass className="h-3.5 w-3.5" />
-                Quick Start:
+                {ui.quickStart}
               </span>
               <span>
-                <strong className="text-[#1A1A1A]">1.</strong> Pick language (top right)
-              </span>
-              <span className="hidden sm:inline text-slate-300">→</span>
-              <span>
-                <strong className="text-[#1A1A1A]">2.</strong> Tap Voice Coach mic or preset set
+                <strong className="text-[#1A1A1A]">1.</strong> {ui.qsStep1}
               </span>
               <span className="hidden sm:inline text-slate-300">→</span>
               <span>
-                <strong className="text-[#1A1A1A]">3.</strong> Scan meal photo or trigger wake-up call
+                <strong className="text-[#1A1A1A]">2.</strong> {ui.qsStep2}
+              </span>
+              <span className="hidden sm:inline text-slate-300">→</span>
+              <span>
+                <strong className="text-[#1A1A1A]">3.</strong> {ui.qsStep3}
               </span>
               <span className="hidden xl:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EDE7FB] text-[#6D28D9] font-semibold">
                 Cowork MCP: /mcp
@@ -340,7 +346,7 @@ export default function HomePage() {
             <div className="flex items-center gap-3 shrink-0">
               <div className="hidden sm:flex items-center gap-1.5">
                 <span className="text-[11px] font-medium text-[#6E6E6E]">
-                  Protein Goal {proteinPct}%
+                  {ui.proteinGoal} {proteinPct}%
                 </span>
                 <div className="w-20 h-1.5 rounded-full bg-slate-100 overflow-hidden">
                   <div
@@ -367,32 +373,32 @@ export default function HomePage() {
             href="#coach"
             className="px-3 py-2 rounded-xl bg-[#EDE7FB] text-[#6D28D9] truncate"
           >
-            Voice Coach
+            {ui.navVoiceCoach}
           </a>
           <a
             href="#wakeup"
             className="px-3 py-2 rounded-xl bg-white border border-slate-200 text-[#1A1A1A] truncate"
           >
-            Wake-Up Call
+            {ui.navWakeup}
           </a>
           <a
             href="#plans"
             className="px-3 py-2 rounded-xl bg-white border border-slate-200 text-[#1A1A1A] truncate"
           >
-            Meal &amp; Plan Scan
+            {ui.navMealPlan}
           </a>
           <a
             href="#judge"
             className="px-3 py-2 rounded-xl bg-white border border-slate-200 text-[#1A1A1A] truncate"
           >
-            Excuse Judge
+            {ui.navExcuseJudge}
           </a>
           <Link
             href="/3d"
             className="col-span-2 px-3 py-2 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] text-white inline-flex items-center justify-center gap-1.5 shadow-sm"
           >
             <Box className="h-3.5 w-3.5" />
-            Enter Walkable 3D Gym Studio →
+            {ui.enter3dStudio}
           </Link>
         </div>
       </div>

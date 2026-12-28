@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ShieldAlert, Volume2 } from "lucide-react";
 import { PrismCheck, playBase64Audio, postPrismJudge } from "@/lib/api";
 import { getLanguagePack } from "@/lib/languages";
+import { getUiStrings } from "@/lib/i18n";
 
 interface Props {
   languageCode: string;
@@ -37,6 +38,7 @@ export default function PrismJudgeWidget({
   onCheckCreated,
 }: Props) {
   const langPack = getLanguagePack(languageCode);
+  const ui = getUiStrings(languageCode);
   const [customDilemma, setCustomDilemma] = useState("");
   const [loading, setLoading] = useState(false);
   const [audioB64, setAudioB64] = useState("");
@@ -87,7 +89,7 @@ export default function PrismJudgeWidget({
         </div>
         <div>
           <h2 className="font-display font-bold text-[15px] text-[#1A1A1A] leading-tight">
-            Excuse &amp; Cheat-Meal Judge
+            {ui.judgeTitle}
           </h2>
           <p className="text-xs text-[#6E6E6E]">
             Sarvam Prism Decisions API (/v2/systemone)
@@ -116,7 +118,7 @@ export default function PrismJudgeWidget({
             setCustomDilemma(e.target.value);
             if (error) setError("");
           }}
-          placeholder={`Ask e.g. "${langPack.excusePresets[0]}"`}
+          placeholder={`${ui.judgeInputPrefix} "${langPack.excusePresets[0]}"`}
           className={`flex-1 min-w-0 rounded-xl bg-[#F8F7FC] border px-3.5 py-2.5 text-sm sm:text-xs text-[#1A1A1A] placeholder:text-slate-400 focus:outline-none ${
             error
               ? "border-[#E53935]"
@@ -129,7 +131,7 @@ export default function PrismJudgeWidget({
           onClick={() => evaluate()}
           className="shrink-0 rounded-xl astro-btn-primary font-semibold text-xs px-4 py-2 disabled:opacity-50 cursor-pointer"
         >
-          {loading ? "Judging..." : "Judge"}
+          {loading ? ui.judgingBtn : ui.judgeBtn}
         </button>
       </div>
 
@@ -150,8 +152,8 @@ export default function PrismJudgeWidget({
               }`}
             >
               {latest.verdict === "LEGIT_RECOVERY"
-                ? "LEGIT RECOVERY"
-                : "NO EXCUSES — HIT THE GYM!"}
+                ? ui.legitRecovery
+                : ui.noExcuses}
             </span>
             <span className="text-[11px] font-semibold text-[#6E6E6E] text-right">
               {formatDisciplineScore(latest.discipline_score)}
@@ -160,8 +162,8 @@ export default function PrismJudgeWidget({
 
           <div className="space-y-1">
             <div className="flex justify-between text-[11px] text-[#6E6E6E] font-medium">
-              <span>Stay Strict ({goPct}%)</span>
-              <span>Allow Skip/Cheat ({allowPct}%)</span>
+              <span>{ui.stayStrict} ({goPct}%)</span>
+              <span>{ui.allowSkip} ({allowPct}%)</span>
             </div>
             <div className="h-2.5 w-full rounded-full bg-slate-200 overflow-hidden flex">
               <div
@@ -193,7 +195,7 @@ export default function PrismJudgeWidget({
         </div>
       ) : (
         <div className="mt-auto rounded-xl bg-[#F8F7FC] border border-dashed border-slate-200 px-3.5 py-2.5 text-[11px] text-[#6E6E6E]">
-          Tap an excuse above or type your own to get calibrated <strong>Sarvam Prism</strong> odds + coach feedback.
+          {ui.judgeEmptyHint}
         </div>
       )}
     </section>
