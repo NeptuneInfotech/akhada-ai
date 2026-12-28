@@ -11,6 +11,7 @@ from app.db import (
 )
 from app.rate_limit import enforce_rate_limit
 from app.services.sarvam_client import SarvamService
+from app.session import get_session_id
 
 router = APIRouter(prefix="/api/coach", tags=["Voice Coach"])
 
@@ -30,8 +31,8 @@ class TranslateRequest(BaseModel):
     target_language_code: str = "hi-IN"
 
 
-def _active_plan_summary() -> str:
-    plans = list_fitness_plans(limit=1)
+def _active_plan_summary(session_id: str = "demo") -> str:
+    plans = list_fitness_plans(limit=1, session_id=session_id)
     if not plans:
         return ""
     parsed = plans[0].get("parsed", {})
@@ -48,6 +49,7 @@ def _persist_turn_and_tts(
     turn: dict,
     language_code: str,
     include_audio: bool,
+    session_id: str = "demo",
 ) -> dict:
     saved_log = None
     next_target = None
@@ -61,8 +63,9 @@ def _persist_turn_and_tts(
             transcript=transcript,
             coach_reply=turn["coach_reply"],
             language_code=language_code,
+            session_id=session_id,
         )
-        next_target = compute_progressive_overload(turn["exercise"])
+        next_target = compute_progressive_overload(turn["exercise"], session_id=session_id)
 
     audio_payload = {}
     if include_audio:
@@ -82,8 +85,8 @@ def _persist_turn_and_tts(
 
 
 @router.get("/logs")
-def get_logs(limit: int = 25):
-    logs = list_workout_logs(limit=limit)
+def get_logs(limit: int = 25, session_id: str = Depends(get_session_id)):
+    logs = list_workout_logs(limit=limit, session_id=session_id)
     total_sets = sum(int(x.get("sets") or 0) for x in logs)
     total_calories = sum(int(x.get("calories_est") or 0) for x in logs)
     return {
@@ -97,23 +100,27 @@ def get_logs(limit: int = 25):
 
 
 @router.get("/journals")
-def get_dictation_journals(limit: int = 10):
-    return {"journals": list_dictation_journals(limit=limit)}
+def get_dictation_journals(limit: int = 10, session_id: str = Depends(get_session_id)):
+    return {"journals": list_dictation_journals(limit=limit, session_id=session_id)}
 
 
 @router.post("/text-turn", dependencies=[Depends(enforce_rate_limit)])
-def coach_text_turn(req: TextTurnRequest, sarvam: SarvamService = Depends(get_sarvam)):
+def coach_text_turn(
+    req: TextTurnRequest,
+    session_id: str = Depends(get_session_id),
+    sarvam: SarvamService = Depends(get_sarvam),
+):
     clean_text = req.text.strip()
     if len(clean_text) < 2:
         raise HTTPException(status_code=400, detail="Please enter at least 2 characters for your set or meal.")
     if len(clean_text) > 500:
         raise HTTPException(status_code=400, detail="Message must be 500 characters or fewer.")
 
-    recent = list_workout_logs(limit=5)
+    recent = list_workout_logs(limit=5, session_id=session_id)
     turn = sarvam.run_coach_turn(
         user_text=clean_text,
         language_code=req.language_code,
-        active_plan_summary=_active_plan_summary(),
+        active_plan_summary=_active_plan_summary(session_id=session_id),
         recent_logs=recent,
     )
     extra = _persist_turn_and_tts(
@@ -122,6 +129,7 @@ def coach_text_turn(req: TextTurnRequest, sarvam: SarvamService = Depends(get_sa
         turn=turn,
         language_code=req.language_code,
         include_audio=req.include_audio,
+        session_id=session_id,
     )
     return {"transcript": clean_text, "turn": turn, **extra}
 
@@ -131,6 +139,7 @@ async def coach_voice_turn(
     audio: UploadFile = File(...),
     language_code: str = Form("hi-IN"),
     stt_mode: str = Form("codemix"),
+    session_id: str = Depends(get_session_id),
     sarvam: SarvamService = Depends(get_sarvam),
 ):
     audio_bytes = await audio.read()
@@ -147,11 +156,11 @@ async def coach_voice_turn(
     if not transcript:
         raise HTTPException(status_code=422, detail="Could not hear any speech in the audio clip.")
 
-    recent = list_workout_logs(limit=5)
+    recent = list_workout_logs(limit=5, session_id=session_id)
     turn = sarvam.run_coach_turn(
         user_text=transcript,
         language_code=language_code,
-        active_plan_summary=_active_plan_summary(),
+        active_plan_summary=_active_plan_summary(session_id=session_id),
         recent_logs=recent,
     )
     extra = _persist_turn_and_tts(
@@ -160,6 +169,7 @@ async def coach_voice_turn(
         turn=turn,
         language_code=language_code,
         include_audio=True,
+        session_id=session_id,
     )
     return {
         "transcript": transcript,
@@ -174,6 +184,7 @@ async def coach_voice_turn(
 async def dictate_recovery_journal(
     audio: UploadFile = File(...),
     language_code: str = Form("hi-IN"),
+    session_id: str = Depends(get_session_id),
     sarvam: SarvamService = Depends(get_sarvam),
 ):
     """Long-form post-workout recovery reflection via Sarvam Dictate."""
@@ -197,6 +208,7 @@ async def dictate_recovery_journal(
         muscle_focus=res["muscle_focus"],
         coach_takeaway=res["coach_takeaway"],
         language_code=language_code,
+        session_id=session_id,
     )
     tts = sarvam.synthesize_speech(res["coach_takeaway"], language_code=language_code)
     return {

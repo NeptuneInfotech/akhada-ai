@@ -442,5 +442,48 @@ def test_multilingual_coach_and_prism_eval_matrix(tmp_path, lang):
     assert judge_res.json()["check"]["coach_roast"].startswith(f"[{lang}]")
 
 
+def test_per_user_session_isolation(tmp_path):
+    client = _client(tmp_path)
 
+    # User A logs a workout and runs an excuse check in their isolated session
+    t_a = client.post(
+        "/api/coach/text-turn",
+        headers={"X-Akhada-Session": "athlete_alice_01"},
+        json={"text": "Bench press 60kg 10 reps done", "language_code": "hi-IN"},
+    )
+    assert t_a.status_code == 200
 
+    j_a = client.post(
+        "/api/judge",
+        headers={"X-Akhada-Session": "athlete_alice_01"},
+        json={"dilemma": "2 gulab jamun & samosa today", "language_code": "gu-IN"},
+    )
+    assert j_a.status_code == 200
+
+    # User B starts with a completely clean personal empty state
+    dash_b = client.get("/api/dashboard", headers={"X-Akhada-Session": "athlete_bob_02"})
+    assert dash_b.status_code == 200
+    assert dash_b.json()["session_id"] == "athlete_bob_02"
+    assert dash_b.json()["workout_logs"] == []
+    assert dash_b.json()["prism_checks"] == []
+    assert dash_b.json()["totals"]["workouts_count"] == 0
+
+    # User A sees their own data
+    dash_a = client.get("/api/dashboard", headers={"X-Akhada-Session": "athlete_alice_01"})
+    assert dash_a.status_code == 200
+    assert len(dash_a.json()["workout_logs"]) == 1
+    assert len(dash_a.json()["prism_checks"]) == 1
+
+    # Reset User A personal workspace without affecting demo or other users
+    reset_demo = client.post("/api/session/reset", headers={"X-Akhada-Session": "demo"})
+    assert reset_demo.status_code == 200
+    assert reset_demo.json()["ok"] is False
+
+    reset_a = client.post("/api/session/reset", headers={"X-Akhada-Session": "athlete_alice_01"})
+    assert reset_a.status_code == 200
+    assert reset_a.json()["ok"] is True
+    assert reset_a.json()["deleted"] >= 2
+
+    dash_a_after = client.get("/api/dashboard", headers={"X-Akhada-Session": "athlete_alice_01"})
+    assert dash_a_after.json()["workout_logs"] == []
+    assert dash_a_after.json()["prism_checks"] == []

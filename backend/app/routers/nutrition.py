@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from app.db import insert_meal_scan, list_meal_scans
 from app.rate_limit import enforce_rate_limit
 from app.services.sarvam_client import SarvamService
+from app.session import get_session_id
 
 router = APIRouter(prefix="/api/nutrition", tags=["Token Factory Meal Vision"])
 
@@ -19,8 +20,8 @@ def get_sarvam() -> SarvamService:
 
 
 @router.get("")
-def get_meal_scans(limit: int = 10):
-    return {"scans": list_meal_scans(limit=limit)}
+def get_meal_scans(limit: int = 10, session_id: str = Depends(get_session_id)):
+    return {"scans": list_meal_scans(limit=limit, session_id=session_id)}
 
 
 @router.post("/scan", dependencies=[Depends(enforce_rate_limit)])
@@ -29,6 +30,7 @@ async def scan_meal_plate(
     language_code: str = Form("hi-IN"),
     note: str = Form(""),
     include_audio: bool = Form(True),
+    session_id: str = Depends(get_session_id),
     sarvam: SarvamService = Depends(get_sarvam),
 ):
     content = await file.read()
@@ -61,6 +63,7 @@ async def scan_meal_plate(
         indian_swap=result["indian_swap"],
         coach_note=result["coach_note"],
         language_code=language_code,
+        session_id=session_id,
     )
 
     audio_payload = {}

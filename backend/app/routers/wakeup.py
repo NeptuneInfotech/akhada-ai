@@ -13,6 +13,7 @@ from app.db import (
 from app.rate_limit import enforce_rate_limit
 from app.services.sarvam_client import SarvamService
 from app.services.wakeup_bridge import dispatch_outbound_wakeup_call, fetch_spokiva_call_status
+from app.session import get_session_id
 
 router = APIRouter(prefix="/api/wakeup", tags=["Morning Wake-Up Calls"])
 
@@ -32,12 +33,16 @@ class WakeupRequest(BaseModel):
 
 
 @router.get("")
-def get_wakeup_calls(limit: int = 15):
-    return {"calls": list_wakeup_calls(limit=limit)}
+def get_wakeup_calls(limit: int = 15, session_id: str = Depends(get_session_id)):
+    return {"calls": list_wakeup_calls(limit=limit, session_id=session_id)}
 
 
 @router.post("/trigger", dependencies=[Depends(enforce_rate_limit)])
-def trigger_wakeup_call(req: WakeupRequest, sarvam: SarvamService = Depends(get_sarvam)):
+def trigger_wakeup_call(
+    req: WakeupRequest,
+    session_id: str = Depends(get_session_id),
+    sarvam: SarvamService = Depends(get_sarvam),
+):
     user_name = req.user_name.strip()
     phone = req.phone_number.strip()
     scheduled_time = req.scheduled_time.strip()
@@ -89,6 +94,7 @@ def trigger_wakeup_call(req: WakeupRequest, sarvam: SarvamService = Depends(get_
         dispatch_mode=dispatch["dispatch_mode"],
         script_text=script,
         external_call_id=dispatch["external_call_id"],
+        session_id=session_id,
     )
     return {
         "call": saved,

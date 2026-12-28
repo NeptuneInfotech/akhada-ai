@@ -33,6 +33,10 @@
    Calibrated probability scoring (`noul`, `score`, `choice` on `/v2/systemone`) tells you whether skipping today is legitimate recovery or pure procrastination — followed by a localized coach roast.
 7. **Sarvam Indus Cowork Connector (`MCP /mcp` + Bundled Skill)**  
    Connect **Indus Cowork** cleanly with zero auth at `https://akhada.neptuneinfotech.in/mcp` (`get_workout_summary`, `get_overload_targets`, `get_meal_nutrition_status`, `evaluate_fitness_excuse`). See [docs/cowork.md](docs/cowork.md).
+8. **Per-User Personal Workspace & Daily Workout Gym Card (`X-Akhada-Session`)**  
+   Implemented directly from Checkpoint 3 Stranger Test feedback: every visitor starts in a clean isolated `My Log` session (with 1-click switching to `Sample Demo` or resetting personal logs) and can view/export a **Daily Workout Gym Card** PNG.
+9. **Walkable 3D Akhada Campus (`/3d`)**  
+   Interactive Three.js spatial gym at **[akhada.neptuneinfotech.in/3d](https://akhada.neptuneinfotech.in/3d)** with 4 glowing zones (*Reception & Wake-Up Desk*, *Lifting Floor*, *Akhada Canteen*, *Trainer Corner*) — navigate via WASD/Arrow keys on desktop or 1-tap zone buttons on mobile.
 
 ---
 
@@ -76,9 +80,9 @@
 
 ```mermaid
 flowchart LR
-    U[Gym User / Mic / Camera / PDF] --> FE[Next.js Mobile PWA + Quick Guide]
+    U[Gym User / Mic / Camera / PDF] --> FE[Next.js Mobile PWA + 3D Akhada /3d]
     CW[Sarvam Indus Cowork] -->|/mcp JSON-RPC 2.0| FE
-    FE --> API[FastAPI + CreditGuardLimiter]
+    FE -->|X-Akhada-Session Isolation| API[FastAPI + CreditGuardLimiter]
     API --> STT[Saaras v4 & Sarvam Dictate]
     API --> LLM[Sarvam 105B Conversations]
     API --> TF[Token Factory Vision glm5.3-flash]
@@ -94,7 +98,7 @@ flowchart LR
 ### Engineering Docs, Cowork & Eval Report Card
 - [Cowork MCP Setup Guide](docs/cowork.md) & [Bundled Cowork Skill](cowork/akhada-coach/SKILL.md)
 - [Voice Agents — Samvaad + Spokiva Core](docs/voice-agent.md)
-- [Automated Test & Multilingual Eval Report Card (`45/45` Passing)](docs/REPORT_CARD.md)
+- [Automated Test & Multilingual Eval Report Card (`46/46` Passing)](docs/REPORT_CARD.md)
 - [System Architecture](docs/ARCHITECTURE.md) · [Sarvam AI Integration Reference](docs/SARVAM_INTEGRATION.md) · [Deployment Guide](docs/DEPLOYMENT.md)
 - Agent Rules & Skills: [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md), `.agents/skills/`
 
@@ -105,7 +109,7 @@ flowchart LR
 ### Install on Android / iOS (No App Store Needed)
 1. Open **[https://akhada.neptuneinfotech.in](https://akhada.neptuneinfotech.in)** on Chrome (Android) or Safari (iOS).
 2. Tap **Install App** / **Add to Home Screen** (`manifest.json` standalone PWA enabled).
-3. Follow the on-screen 3-step Quick Start guide (`Pick Language -> Coach Mic / Preset -> Meal Scan or Live Wake-Up Call`).
+3. Follow the on-screen 3-step Quick Start guide (`Pick Language -> Coach Mic / Preset -> Meal Scan or Live Wake-Up Call`), or click **3D Akhada** (`/3d`) to walk the virtual gym.
 
 ### Local Development & Test Verification
 ```bash
@@ -116,7 +120,7 @@ cd backend
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-.venv/bin/python -m pytest tests/ -v   # 45/45 passing
+.venv/bin/python -m pytest tests/ -v   # 46/46 passing
 uvicorn app.main:app --reload --port 8000
 
 cd ../frontend

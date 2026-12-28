@@ -7,6 +7,15 @@ from typing import Any, Iterator
 
 from app.config import get_settings
 
+SESSION_TABLES = (
+    "workout_logs",
+    "fitness_plans",
+    "wakeup_calls",
+    "prism_checks",
+    "meal_scans",
+    "dictation_journals",
+)
+
 
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -20,6 +29,7 @@ def init_db(db_path: str | None = None) -> None:
             """
             CREATE TABLE IF NOT EXISTS workout_logs (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
+                session_id TEXT NOT NULL DEFAULT 'demo',
                 exercise TEXT NOT NULL,
                 sets INTEGER DEFAULT 1,
                 reps INTEGER DEFAULT 0,
@@ -33,6 +43,7 @@ def init_db(db_path: str | None = None) -> None:
 
             CREATE TABLE IF NOT EXISTS fitness_plans (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
+                session_id TEXT NOT NULL DEFAULT 'demo',
                 filename TEXT NOT NULL,
                 language_code TEXT DEFAULT 'hi-IN',
                 raw_markdown TEXT NOT NULL,
@@ -42,6 +53,7 @@ def init_db(db_path: str | None = None) -> None:
 
             CREATE TABLE IF NOT EXISTS wakeup_calls (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
+                session_id TEXT NOT NULL DEFAULT 'demo',
                 user_name TEXT NOT NULL,
                 phone_number TEXT NOT NULL,
                 scheduled_time TEXT NOT NULL,
@@ -56,6 +68,7 @@ def init_db(db_path: str | None = None) -> None:
 
             CREATE TABLE IF NOT EXISTS prism_checks (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
+                session_id TEXT NOT NULL DEFAULT 'demo',
                 dilemma TEXT NOT NULL,
                 context TEXT DEFAULT '',
                 verdict TEXT NOT NULL,
@@ -68,6 +81,7 @@ def init_db(db_path: str | None = None) -> None:
 
             CREATE TABLE IF NOT EXISTS meal_scans (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
+                session_id TEXT NOT NULL DEFAULT 'demo',
                 dish_name TEXT NOT NULL,
                 calories_est INTEGER DEFAULT 0,
                 protein_g REAL DEFAULT 0,
@@ -84,6 +98,7 @@ def init_db(db_path: str | None = None) -> None:
 
             CREATE TABLE IF NOT EXISTS dictation_journals (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
+                session_id TEXT NOT NULL DEFAULT 'demo',
                 transcript TEXT NOT NULL,
                 recovery_score INTEGER DEFAULT 8,
                 muscle_focus TEXT NOT NULL,
@@ -93,6 +108,16 @@ def init_db(db_path: str | None = None) -> None:
             );
             """
         )
+        # Idempotent migration for pre-existing production SQLite DBs
+        for table in SESSION_TABLES:
+            cols = {r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+            if "session_id" not in cols:
+                conn.execute(
+                    f"ALTER TABLE {table} ADD COLUMN session_id TEXT NOT NULL DEFAULT 'demo'"
+                )
+            conn.execute(
+                f"CREATE INDEX IF NOT EXISTS idx_{table}_session ON {table}(session_id, id DESC)"
+            )
         conn.commit()
 
 
@@ -108,6 +133,18 @@ def get_conn(db_path: str | None = None) -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
+def clear_session_data(session_id: str, db_path: str | None = None) -> int:
+    """Clear isolated user workspace data without touching shared demo data."""
+    if not session_id or session_id == "demo":
+        return 0
+    deleted = 0
+    with get_conn(db_path) as conn:
+        for table in SESSION_TABLES:
+            cur = conn.execute(f"DELETE FROM {table} WHERE session_id = ?", (session_id,))
+            deleted += cur.rowcount or 0
+    return deleted
+
+
 def insert_workout_log(
     *,
     exercise: str,
@@ -118,6 +155,7 @@ def insert_workout_log(
     transcript: str,
     coach_reply: str,
     language_code: str,
+    session_id: str = "demo",
     db_path: str | None = None,
 ) -> dict[str, Any]:
     created_at = _now_iso()
@@ -125,20 +163,25 @@ def insert_workout_log(
         cur = conn.execute(
             """
             INSERT INTO workout_logs
-            (exercise, sets, reps, weight_kg, calories_est, transcript, coach_reply, language_code, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            (session_id, exercise, sets, reps, weight_kg, calories_est, transcript, coach_reply, language_code, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
-            (exercise, sets, reps, weight_kg, calories_est, transcript, coach_reply, language_code, created_at),
+            (session_id, exercise, sets, reps, weight_kg, calories_est, transcript, coach_reply, language_code, created_at),
         )
         row_id = cur.lastrowid
         row = conn.execute("SELECT * FROM workout_logs WHERE id = ?", (row_id,)).fetchone()
         return dict(row)
 
 
-def list_workout_logs(limit: int = 25, db_path: str | None = None) -> list[dict[str, Any]]:
+def list_workout_logs(
+    limit: int = 25,
+    session_id: str = "demo",
+    db_path: str | None = None,
+) -> list[dict[str, Any]]:
     with get_conn(db_path) as conn:
         rows = conn.execute(
-            "SELECT * FROM workout_logs ORDER BY id DESC LIMIT ?", (limit,)
+            "SELECT * FROM workout_logs WHERE session_id = ? ORDER BY id DESC LIMIT ?",
+            (session_id, limit),
         ).fetchall()
         return [dict(r) for r in rows]
 
@@ -149,16 +192,17 @@ def insert_fitness_plan(
     language_code: str,
     raw_markdown: str,
     parsed: dict[str, Any],
+    session_id: str = "demo",
     db_path: str | None = None,
 ) -> dict[str, Any]:
     created_at = _now_iso()
     with get_conn(db_path) as conn:
         cur = conn.execute(
             """
-            INSERT INTO fitness_plans (filename, language_code, raw_markdown, parsed_json, created_at)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO fitness_plans (session_id, filename, language_code, raw_markdown, parsed_json, created_at)
+            VALUES (?, ?, ?, ?, ?, ?)
             """,
-            (filename, language_code, raw_markdown, json.dumps(parsed), created_at),
+            (session_id, filename, language_code, raw_markdown, json.dumps(parsed), created_at),
         )
         row = conn.execute("SELECT * FROM fitness_plans WHERE id = ?", (cur.lastrowid,)).fetchone()
         item = dict(row)
@@ -166,9 +210,16 @@ def insert_fitness_plan(
         return item
 
 
-def list_fitness_plans(limit: int = 10, db_path: str | None = None) -> list[dict[str, Any]]:
+def list_fitness_plans(
+    limit: int = 10,
+    session_id: str = "demo",
+    db_path: str | None = None,
+) -> list[dict[str, Any]]:
     with get_conn(db_path) as conn:
-        rows = conn.execute("SELECT * FROM fitness_plans ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+        rows = conn.execute(
+            "SELECT * FROM fitness_plans WHERE session_id = ? ORDER BY id DESC LIMIT ?",
+            (session_id, limit),
+        ).fetchall()
         items = []
         for r in rows:
             item = dict(r)
@@ -188,6 +239,7 @@ def insert_wakeup_call(
     dispatch_mode: str,
     script_text: str,
     external_call_id: str | None = None,
+    session_id: str = "demo",
     db_path: str | None = None,
 ) -> dict[str, Any]:
     created_at = _now_iso()
@@ -195,18 +247,25 @@ def insert_wakeup_call(
         cur = conn.execute(
             """
             INSERT INTO wakeup_calls
-            (user_name, phone_number, scheduled_time, goal, language_code, status, dispatch_mode, script_text, external_call_id, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            (session_id, user_name, phone_number, scheduled_time, goal, language_code, status, dispatch_mode, script_text, external_call_id, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
-            (user_name, phone_number, scheduled_time, goal, language_code, status, dispatch_mode, script_text, external_call_id, created_at),
+            (session_id, user_name, phone_number, scheduled_time, goal, language_code, status, dispatch_mode, script_text, external_call_id, created_at),
         )
         row = conn.execute("SELECT * FROM wakeup_calls WHERE id = ?", (cur.lastrowid,)).fetchone()
         return dict(row)
 
 
-def list_wakeup_calls(limit: int = 15, db_path: str | None = None) -> list[dict[str, Any]]:
+def list_wakeup_calls(
+    limit: int = 15,
+    session_id: str = "demo",
+    db_path: str | None = None,
+) -> list[dict[str, Any]]:
     with get_conn(db_path) as conn:
-        rows = conn.execute("SELECT * FROM wakeup_calls ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+        rows = conn.execute(
+            "SELECT * FROM wakeup_calls WHERE session_id = ? ORDER BY id DESC LIMIT ?",
+            (session_id, limit),
+        ).fetchall()
         return [dict(r) for r in rows]
 
 
@@ -264,6 +323,7 @@ def insert_prism_check(
     discipline_score: str,
     probabilities: dict[str, Any],
     coach_roast: str,
+    session_id: str = "demo",
     db_path: str | None = None,
 ) -> dict[str, Any]:
     created_at = _now_iso()
@@ -271,10 +331,10 @@ def insert_prism_check(
         cur = conn.execute(
             """
             INSERT INTO prism_checks
-            (dilemma, context, verdict, skip_probability, discipline_score, probabilities_json, coach_roast, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            (session_id, dilemma, context, verdict, skip_probability, discipline_score, probabilities_json, coach_roast, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
-            (dilemma, context, verdict, skip_probability, discipline_score, json.dumps(probabilities), coach_roast, created_at),
+            (session_id, dilemma, context, verdict, skip_probability, discipline_score, json.dumps(probabilities), coach_roast, created_at),
         )
         row = conn.execute("SELECT * FROM prism_checks WHERE id = ?", (cur.lastrowid,)).fetchone()
         item = dict(row)
@@ -282,9 +342,16 @@ def insert_prism_check(
         return item
 
 
-def list_prism_checks(limit: int = 15, db_path: str | None = None) -> list[dict[str, Any]]:
+def list_prism_checks(
+    limit: int = 15,
+    session_id: str = "demo",
+    db_path: str | None = None,
+) -> list[dict[str, Any]]:
     with get_conn(db_path) as conn:
-        rows = conn.execute("SELECT * FROM prism_checks ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+        rows = conn.execute(
+            "SELECT * FROM prism_checks WHERE session_id = ? ORDER BY id DESC LIMIT ?",
+            (session_id, limit),
+        ).fetchall()
         items = []
         for r in rows:
             item = dict(r)
@@ -306,6 +373,7 @@ def insert_meal_scan(
     indian_swap: str,
     coach_note: str,
     language_code: str,
+    session_id: str = "demo",
     db_path: str | None = None,
 ) -> dict[str, Any]:
     created_at = _now_iso()
@@ -313,10 +381,11 @@ def insert_meal_scan(
         cur = conn.execute(
             """
             INSERT INTO meal_scans
-            (dish_name, calories_est, protein_g, carbs_g, fat_g, sugar_g, health_verdict, hidden_flags_json, indian_swap, coach_note, language_code, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            (session_id, dish_name, calories_est, protein_g, carbs_g, fat_g, sugar_g, health_verdict, hidden_flags_json, indian_swap, coach_note, language_code, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
+                session_id,
                 dish_name,
                 calories_est,
                 protein_g,
@@ -337,9 +406,16 @@ def insert_meal_scan(
         return item
 
 
-def list_meal_scans(limit: int = 10, db_path: str | None = None) -> list[dict[str, Any]]:
+def list_meal_scans(
+    limit: int = 10,
+    session_id: str = "demo",
+    db_path: str | None = None,
+) -> list[dict[str, Any]]:
     with get_conn(db_path) as conn:
-        rows = conn.execute("SELECT * FROM meal_scans ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+        rows = conn.execute(
+            "SELECT * FROM meal_scans WHERE session_id = ? ORDER BY id DESC LIMIT ?",
+            (session_id, limit),
+        ).fetchall()
         items = []
         for r in rows:
             item = dict(r)
@@ -355,6 +431,7 @@ def insert_dictation_journal(
     muscle_focus: str,
     coach_takeaway: str,
     language_code: str,
+    session_id: str = "demo",
     db_path: str | None = None,
 ) -> dict[str, Any]:
     created_at = _now_iso()
@@ -362,22 +439,33 @@ def insert_dictation_journal(
         cur = conn.execute(
             """
             INSERT INTO dictation_journals
-            (transcript, recovery_score, muscle_focus, coach_takeaway, language_code, created_at)
-            VALUES (?, ?, ?, ?, ?, ?)
+            (session_id, transcript, recovery_score, muscle_focus, coach_takeaway, language_code, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
-            (transcript, recovery_score, muscle_focus, coach_takeaway, language_code, created_at),
+            (session_id, transcript, recovery_score, muscle_focus, coach_takeaway, language_code, created_at),
         )
         row = conn.execute("SELECT * FROM dictation_journals WHERE id = ?", (cur.lastrowid,)).fetchone()
         return dict(row)
 
 
-def list_dictation_journals(limit: int = 10, db_path: str | None = None) -> list[dict[str, Any]]:
+def list_dictation_journals(
+    limit: int = 10,
+    session_id: str = "demo",
+    db_path: str | None = None,
+) -> list[dict[str, Any]]:
     with get_conn(db_path) as conn:
-        rows = conn.execute("SELECT * FROM dictation_journals ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+        rows = conn.execute(
+            "SELECT * FROM dictation_journals WHERE session_id = ? ORDER BY id DESC LIMIT ?",
+            (session_id, limit),
+        ).fetchall()
         return [dict(r) for r in rows]
 
 
-def compute_progressive_overload(exercise: str, db_path: str | None = None) -> dict[str, Any] | None:
+def compute_progressive_overload(
+    exercise: str,
+    session_id: str = "demo",
+    db_path: str | None = None,
+) -> dict[str, Any] | None:
     """Compute next overload target when the same weighted exercise has been logged recently."""
     clean = exercise.strip()
     if not clean or clean.lower() in {"gym session", "general check-in", "meal"}:
@@ -386,10 +474,10 @@ def compute_progressive_overload(exercise: str, db_path: str | None = None) -> d
         rows = conn.execute(
             """
             SELECT sets, reps, weight_kg FROM workout_logs
-            WHERE LOWER(exercise) = LOWER(?) AND weight_kg > 0
+            WHERE session_id = ? AND LOWER(exercise) = LOWER(?) AND weight_kg > 0
             ORDER BY id DESC LIMIT 3
             """,
-            (clean,),
+            (session_id, clean),
         ).fetchall()
     if not rows:
         return None
@@ -408,4 +496,3 @@ def compute_progressive_overload(exercise: str, db_path: str | None = None) -> d
         "current": f"{w:g}kg x {r}",
         "next_target": f"{w:g}kg x {r + 2} reps (+2 reps)",
     }
-

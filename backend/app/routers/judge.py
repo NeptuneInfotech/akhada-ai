@@ -4,6 +4,7 @@ from pydantic import BaseModel
 from app.db import insert_prism_check, list_prism_checks
 from app.rate_limit import enforce_rate_limit
 from app.services.sarvam_client import SarvamService
+from app.session import get_session_id
 
 router = APIRouter(prefix="/api/judge", tags=["Sarvam Prism Judge"])
 
@@ -20,12 +21,16 @@ class JudgeRequest(BaseModel):
 
 
 @router.get("")
-def get_prism_history(limit: int = 15):
-    return {"checks": list_prism_checks(limit=limit)}
+def get_prism_history(limit: int = 15, session_id: str = Depends(get_session_id)):
+    return {"checks": list_prism_checks(limit=limit, session_id=session_id)}
 
 
 @router.post("", dependencies=[Depends(enforce_rate_limit)])
-def evaluate_excuse(req: JudgeRequest, sarvam: SarvamService = Depends(get_sarvam)):
+def evaluate_excuse(
+    req: JudgeRequest,
+    session_id: str = Depends(get_session_id),
+    sarvam: SarvamService = Depends(get_sarvam),
+):
     dilemma = req.dilemma.strip()
     if len(dilemma) < 4:
         raise HTTPException(status_code=400, detail="Please describe your excuse or dilemma (min 4 characters).")
@@ -45,6 +50,7 @@ def evaluate_excuse(req: JudgeRequest, sarvam: SarvamService = Depends(get_sarva
         discipline_score=result["discipline_score"],
         probabilities=result["probabilities"],
         coach_roast=result["coach_roast"],
+        session_id=session_id,
     )
 
     audio_payload = {}

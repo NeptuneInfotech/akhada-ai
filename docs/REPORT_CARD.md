@@ -6,9 +6,9 @@ Automated test, multilingual eval, and safety validation suite verified locally 
 
 | Suite | Scope | Verification Command | Result |
 |---|---|---|---|
-| **Backend API & Integration (`test_api.py`)** | Health/11 Sarvam products, Coach Voice/Text/Next-Target, 11-Language Eval Matrix, Dictate Journal, Meal Vision Scanner, Document AI + Mayura/Translate, Prism Excuse Judge, Content Studio Clone, Spokiva PSTN Guardrails, Cowork MCP JSON-RPC `/mcp` & `/api/mcp`, Samvaad Webhook `/api/samvaad/*` | `backend/.venv/bin/python -m pytest backend/tests/test_api.py -v` | Passing (`31` cases incl. 11-lang parametrized runs) |
+| **Backend API & Integration (`test_api.py`)** | Health/11 Sarvam products, Coach Voice/Text/Next-Target, 11-Language Eval Matrix, Dictate Journal, Meal Vision Scanner, Document AI + Mayura/Translate, Prism Excuse Judge, Content Studio Clone, Spokiva PSTN Guardrails, Cowork MCP JSON-RPC `/mcp` & `/api/mcp`, Samvaad Webhook `/api/samvaad/*`, Per-User `X-Akhada-Session` Workspace Isolation | `backend/.venv/bin/python -m pytest backend/tests/test_api.py -v` | Passing (`32` cases incl. 11-lang parametrized runs) |
 | **Core Helper & Multilingual Evals (`test_evals.py`)** | `_safe_json` fenced/nested extraction, all 11 `LANGUAGE_SPEAKER_MAP` speakers pinned to `bulbul:v4-flash`, `_audio_mime` detection, progressive overload PR math | `backend/.venv/bin/python -m pytest backend/tests/test_evals.py -v` | Passing (`14` cases) |
-| **Total Backend Automated Tests** | Combined unit + integration + multilingual eval matrix | `backend/.venv/bin/python -m pytest backend/tests/ -v` | **`45 / 45` Passed** |
+| **Total Backend Automated Tests** | Combined unit + integration + multilingual eval matrix | `backend/.venv/bin/python -m pytest backend/tests/ -v` | **`46 / 46` Passed** |
 
 ## 11-Language Coverage Verified
 

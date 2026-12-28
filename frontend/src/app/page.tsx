@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   Dumbbell,
   ShieldCheck,
@@ -11,39 +12,84 @@ import {
   X,
   Compass,
   Utensils,
+  Box,
+  UserCheck,
 } from "lucide-react";
-import { DashboardSnapshot, fetchDashboard } from "@/lib/api";
+import {
+  DashboardSnapshot,
+  WorkspaceMode,
+  fetchDashboard,
+  getActiveSessionId,
+  getActiveWorkspaceMode,
+  resetPersonalSession,
+  setActiveWorkspaceMode,
+} from "@/lib/api";
 import { LANGUAGE_LIST, getLanguagePack } from "@/lib/languages";
 import WakeupCallCard from "@/components/WakeupCallCard";
 import HandsFreeCoach from "@/components/HandsFreeCoach";
 import PlanUploader from "@/components/PlanUploader";
 import PrismJudgeWidget from "@/components/PrismJudgeWidget";
-import SharePrButton from "@/components/SharePrButton";
+import DailyGymCardModal from "@/components/DailyGymCardModal";
+
+const EMPTY_SNAPSHOT: DashboardSnapshot = {
+  workout_logs: [],
+  plans: [],
+  wakeup_calls: [],
+  prism_checks: [],
+  meal_scans: [],
+  dictation_journals: [],
+  totals: { total_sets: 0, total_calories_est: 0, workouts_count: 0 },
+};
 
 export default function HomePage() {
   const [languageCode, setLanguageCode] = useState("hi-IN");
-  const [snapshot, setSnapshot] = useState<DashboardSnapshot>({
-    workout_logs: [],
-    plans: [],
-    wakeup_calls: [],
-    prism_checks: [],
-    meal_scans: [],
-    dictation_journals: [],
-    totals: { total_sets: 0, total_calories_est: 0, workouts_count: 0 },
-  });
+  const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>("personal");
+  const [activeSessionId, setActiveSessionId] = useState("personal");
+  const [snapshot, setSnapshot] = useState<DashboardSnapshot>(EMPTY_SNAPSHOT);
   const [backendUp, setBackendUp] = useState(true);
   const [showGuide, setShowGuide] = useState(true);
 
   const langPack = getLanguagePack(languageCode);
 
   useEffect(() => {
+    let cancelled = false;
+    const mode = getActiveWorkspaceMode();
+    const sid = getActiveSessionId();
     fetchDashboard()
       .then((data) => {
+        if (cancelled) return;
+        setWorkspaceMode(mode);
+        setActiveSessionId(data.session_id || sid);
         setSnapshot(data);
         setBackendUp(true);
       })
-      .catch(() => setBackendUp(false));
+      .catch(() => {
+        if (!cancelled) setBackendUp(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
+
+  async function handleWorkspaceSwitch(nextMode: WorkspaceMode) {
+    const sid = setActiveWorkspaceMode(nextMode);
+    setWorkspaceMode(nextMode);
+    setActiveSessionId(sid);
+    try {
+      const data = await fetchDashboard();
+      setSnapshot(data);
+      setActiveSessionId(data.session_id || sid);
+      setBackendUp(true);
+    } catch {
+      setBackendUp(false);
+    }
+  }
+
+  async function handleResetPersonal() {
+    await resetPersonalSession();
+    const data = await fetchDashboard();
+    setSnapshot(data);
+  }
 
   const totalKcal = snapshot.workout_logs.reduce(
     (acc, x) => acc + (x.calories_est || 0),
@@ -61,12 +107,17 @@ export default function HomePage() {
     100,
     Math.round((totalProtein / Math.max(1, targetProtein)) * 100)
   );
+  const isPersonalEmpty =
+    workspaceMode === "personal" &&
+    snapshot.workout_logs.length === 0 &&
+    snapshot.plans.length === 0 &&
+    mealScans.length === 0;
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8F7FC] overflow-x-hidden">
       {/* Clean White AstroDisha Light Header */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="h-10 w-10 shrink-0 rounded-xl bg-gradient-to-br from-[#A855F7] via-[#7C3AED] to-[#6D28D9] flex items-center justify-center text-white shadow-sm shadow-[#7C3AED]/30">
               <Dumbbell className="h-5 w-5 stroke-[2.2]" />
@@ -86,7 +137,16 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
+              href="/3d"
+              className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-xl bg-[#EDE7FB] hover:bg-[#E2D4FA] text-[#6D28D9] font-semibold whitespace-nowrap transition"
+            >
+              <Box className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">3D Akhada</span>
+              <span className="sm:hidden">3D</span>
+            </Link>
+
             <div className="hidden md:flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-[#F8F7FC] border border-slate-200 text-[#1A1A1A] font-medium whitespace-nowrap">
               <span
                 className={`h-2 w-2 rounded-full ${
@@ -97,7 +157,7 @@ export default function HomePage() {
               <span>11 Sarvam APIs</span>
             </div>
 
-            <div className="hidden lg:flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-[#F8F7FC] border border-slate-200 text-[#1A1A1A] font-medium whitespace-nowrap">
+            <div className="hidden xl:flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-[#F8F7FC] border border-slate-200 text-[#1A1A1A] font-medium whitespace-nowrap">
               <span
                 className={`h-2 w-2 rounded-full ${
                   snapshot.integrations?.spokiva_telephony_configured
@@ -117,7 +177,7 @@ export default function HomePage() {
               value={languageCode}
               onChange={(e) => setLanguageCode(e.target.value)}
               aria-label="Select coaching language"
-              className="rounded-xl bg-[#F8F7FC] border border-slate-200 hover:border-[#7C3AED] px-3 py-1.5 text-xs font-semibold text-[#1A1A1A] focus:outline-none focus:border-[#7C3AED] cursor-pointer max-w-[145px] sm:max-w-none"
+              className="rounded-xl bg-[#F8F7FC] border border-slate-200 hover:border-[#7C3AED] px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-[#1A1A1A] focus:outline-none focus:border-[#7C3AED] cursor-pointer max-w-[135px] sm:max-w-none"
             >
               {LANGUAGE_LIST.map((l) => (
                 <option key={l.code} value={l.code}>
@@ -139,7 +199,7 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* Compact Single-Row Sankalp, Macro Target & Live Metrics Bar */}
+      {/* Compact Single-Row Sankalp, Personal Workspace Toggle & Live Metrics Bar */}
       <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-4 space-y-2.5">
         <div className="astro-card rounded-2xl px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="text-xs sm:text-sm min-w-0">
@@ -150,6 +210,33 @@ export default function HomePage() {
           </div>
 
           <div className="w-full lg:w-auto flex flex-wrap items-center gap-2">
+            {/* Isolated Personal Log vs Sample Demo Toggle */}
+            <div className="inline-flex rounded-full bg-[#F8F7FC] p-0.5 border border-slate-200 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => handleWorkspaceSwitch("personal")}
+                className={`px-2.5 py-1 rounded-full transition cursor-pointer inline-flex items-center gap-1 ${
+                  workspaceMode === "personal"
+                    ? "bg-[#7C3AED] text-white"
+                    : "text-[#6E6E6E] hover:text-[#1A1A1A]"
+                }`}
+              >
+                <UserCheck className="h-3 w-3" />
+                My Log
+              </button>
+              <button
+                type="button"
+                onClick={() => handleWorkspaceSwitch("demo")}
+                className={`px-2.5 py-1 rounded-full transition cursor-pointer ${
+                  workspaceMode === "demo"
+                    ? "bg-[#1A1A1A] text-white"
+                    : "text-[#6E6E6E] hover:text-[#1A1A1A]"
+                }`}
+              >
+                Sample Demo
+              </button>
+            </div>
+
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#EDE7FB] text-[#6D28D9] text-xs font-semibold">
               <Dumbbell className="h-3.5 w-3.5 shrink-0" />
               {snapshot.workout_logs.length} Sets
@@ -166,14 +253,35 @@ export default function HomePage() {
               <Sparkles className="h-3.5 w-3.5 text-[#7C3AED]" />
               {langPack.label}
             </span>
-            <SharePrButton
+            <DailyGymCardModal
               logs={snapshot.workout_logs}
+              journals={snapshot.dictation_journals || []}
               totalKcal={totalKcal}
               proteinLogged={totalProtein}
+              targetProtein={targetProtein}
               languageLabel={langPack.label}
+              workspaceMode={workspaceMode}
+              sessionId={activeSessionId}
+              onResetSession={handleResetPersonal}
             />
           </div>
         </div>
+
+        {/* Clean Empty State Banner for First-Time Visitors (Checkpoint 3 Follow-Through) */}
+        {isPersonalEmpty && (
+          <div className="rounded-xl bg-[#EDE7FB]/70 border border-[#D8BBFB] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#6D28D9]">
+            <span>
+              <strong>Your Personal Log is fresh &amp; isolated</strong> ({activeSessionId}) — only your own sets, meals, and calls appear here.
+            </span>
+            <button
+              type="button"
+              onClick={() => handleWorkspaceSwitch("demo")}
+              className="font-bold underline hover:opacity-80 cursor-pointer shrink-0"
+            >
+              Preview Sample Demo Data →
+            </button>
+          </div>
+        )}
 
         {/* Stranger-Test 3-Step Quick-Start Pill + Macro Progress */}
         {showGuide && (

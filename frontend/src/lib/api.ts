@@ -102,6 +102,7 @@ export interface NextTarget {
 }
 
 export interface DashboardSnapshot {
+  session_id?: string;
   workout_logs: WorkoutLog[];
   plans: FitnessPlan[];
   wakeup_calls: WakeupCall[];
@@ -121,9 +122,64 @@ export interface DashboardSnapshot {
   };
 }
 
+export type WorkspaceMode = "personal" | "demo";
+
+const PERSONAL_ID_KEY = "akhada_personal_session_id";
+const MODE_KEY = "akhada_workspace_mode";
+
+export function getOrCreatePersonalSessionId(): string {
+  if (typeof window === "undefined") return "demo";
+  let id = window.localStorage.getItem(PERSONAL_ID_KEY);
+  if (!id || !/^[a-zA-Z0-9_-]{6,48}$/.test(id)) {
+    const rand = Math.random().toString(36).slice(2, 10);
+    id = `athlete_${rand}`;
+    window.localStorage.setItem(PERSONAL_ID_KEY, id);
+  }
+  return id;
+}
+
+export function getActiveWorkspaceMode(): WorkspaceMode {
+  if (typeof window === "undefined") return "personal";
+  const m = window.localStorage.getItem(MODE_KEY);
+  return m === "demo" ? "demo" : "personal";
+}
+
+export function setActiveWorkspaceMode(mode: WorkspaceMode): string {
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem(MODE_KEY, mode);
+  }
+  return getActiveSessionId();
+}
+
+export function getActiveSessionId(): string {
+  if (typeof window === "undefined") return "demo";
+  return getActiveWorkspaceMode() === "demo"
+    ? "demo"
+    : getOrCreatePersonalSessionId();
+}
+
+function sessionHeaders(extra: Record<string, string> = {}): Record<string, string> {
+  return {
+    "X-Akhada-Session": getActiveSessionId(),
+    ...extra,
+  };
+}
+
 export async function fetchDashboard(): Promise<DashboardSnapshot> {
-  const res = await fetch(`${API_BASE}/api/dashboard`, { cache: "no-store" });
+  const res = await fetch(`${API_BASE}/api/dashboard`, {
+    headers: sessionHeaders(),
+    cache: "no-store",
+  });
   if (!res.ok) throw new Error("Failed to load AkhadaAI dashboard");
+  return res.json();
+}
+
+export async function resetPersonalSession() {
+  const res = await fetch(`${API_BASE}/api/session/reset`, {
+    method: "POST",
+    headers: sessionHeaders(),
+  });
+  if (!res.ok) throw new Error("Failed to reset personal workout log");
   return res.json();
 }
 
@@ -134,7 +190,7 @@ export async function postTextTurn(payload: {
 }) {
   const res = await fetch(`${API_BASE}/api/coach/text-turn`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: sessionHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
@@ -147,6 +203,7 @@ export async function postTextTurn(payload: {
 export async function postVoiceTurn(formData: FormData) {
   const res = await fetch(`${API_BASE}/api/coach/voice-turn`, {
     method: "POST",
+    headers: sessionHeaders(),
     body: formData,
   });
   if (!res.ok) {
@@ -167,7 +224,7 @@ export async function postWakeupCall(payload: {
 }) {
   const res = await fetch(`${API_BASE}/api/wakeup/trigger`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: sessionHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
@@ -179,6 +236,7 @@ export async function postWakeupCall(payload: {
 
 export async function fetchSpokivaCallStatus(spokivaCallId: string) {
   const res = await fetch(`${API_BASE}/api/wakeup/status/${spokivaCallId}`, {
+    headers: sessionHeaders(),
     cache: "no-store",
   });
   if (!res.ok) throw new Error("Could not refresh Spokiva call status");
@@ -188,6 +246,7 @@ export async function fetchSpokivaCallStatus(spokivaCallId: string) {
 export async function uploadPlanDocument(formData: FormData) {
   const res = await fetch(`${API_BASE}/api/plans/upload`, {
     method: "POST",
+    headers: sessionHeaders(),
     body: formData,
   });
   if (!res.ok) {
@@ -200,6 +259,7 @@ export async function uploadPlanDocument(formData: FormData) {
 export async function postMealScan(formData: FormData) {
   const res = await fetch(`${API_BASE}/api/nutrition/scan`, {
     method: "POST",
+    headers: sessionHeaders(),
     body: formData,
   });
   if (!res.ok) {
@@ -212,6 +272,7 @@ export async function postMealScan(formData: FormData) {
 export async function postDictateJournal(formData: FormData) {
   const res = await fetch(`${API_BASE}/api/coach/dictate-journal`, {
     method: "POST",
+    headers: sessionHeaders(),
     body: formData,
   });
   if (!res.ok) {
@@ -255,7 +316,7 @@ export async function postPrismJudge(payload: {
 }) {
   const res = await fetch(`${API_BASE}/api/judge`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: sessionHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
@@ -268,7 +329,7 @@ export async function postPrismJudge(payload: {
 export async function translateSummary(text: string, target_language_code: string) {
   const res = await fetch(`${API_BASE}/api/coach/translate`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: sessionHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify({ text, target_language_code }),
   });
   if (!res.ok) throw new Error("Translation failed");

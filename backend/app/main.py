@@ -1,9 +1,10 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
 from app.db import (
+    clear_session_data,
     count_spokiva_calls_today,
     init_db,
     list_dictation_journals,
@@ -15,6 +16,7 @@ from app.db import (
 )
 from app.routers import coach, cowork_mcp, judge, nutrition, plans, samvaad, voices, wakeup
 from app.services.sarvam_client import LANGUAGE_SPEAKER_MAP
+from app.session import get_session_id
 
 
 @asynccontextmanager
@@ -26,7 +28,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     title="AkhadaAI API",
     description="Voice-First Multilingual Indian AI Gym & Accountability Coach powered by Sarvam AI & Spokiva Voice AI",
-    version="0.4.0",
+    version="0.5.0",
     lifespan=lifespan,
 )
 
@@ -78,17 +80,18 @@ def health():
 
 
 @app.get("/api/dashboard")
-def dashboard_snapshot():
+def dashboard_snapshot(session_id: str = Depends(get_session_id)):
     s = get_settings()
-    logs = list_workout_logs(limit=20)
+    logs = list_workout_logs(limit=20, session_id=session_id)
     spokiva_ready = bool(s.spokiva_dispatch_url and s.spokiva_api_key)
     return {
+        "session_id": session_id,
         "workout_logs": logs,
-        "plans": list_fitness_plans(limit=5),
-        "wakeup_calls": list_wakeup_calls(limit=5),
-        "prism_checks": list_prism_checks(limit=5),
-        "meal_scans": list_meal_scans(limit=5),
-        "dictation_journals": list_dictation_journals(limit=5),
+        "plans": list_fitness_plans(limit=5, session_id=session_id),
+        "wakeup_calls": list_wakeup_calls(limit=5, session_id=session_id),
+        "prism_checks": list_prism_checks(limit=5, session_id=session_id),
+        "meal_scans": list_meal_scans(limit=5, session_id=session_id),
+        "dictation_journals": list_dictation_journals(limit=5, session_id=session_id),
         "integrations": {
             "sarvam_configured": bool(s.sarvam_api_key),
             "spokiva_telephony_configured": spokiva_ready,
@@ -101,3 +104,11 @@ def dashboard_snapshot():
             "workouts_count": len(logs),
         },
     }
+
+
+@app.post("/api/session/reset")
+def reset_personal_session(session_id: str = Depends(get_session_id)):
+    if session_id == "demo":
+        return {"ok": False, "session_id": session_id, "deleted": 0, "detail": "Shared demo workspace cannot be cleared."}
+    deleted = clear_session_data(session_id=session_id)
+    return {"ok": True, "session_id": session_id, "deleted": deleted}
