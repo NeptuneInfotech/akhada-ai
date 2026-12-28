@@ -540,3 +540,75 @@ def test_multi_member_auth_and_cross_device_isolation(tmp_path):
     me = client.get("/api/auth/me", headers={"Authorization": f"Bearer {tok2}"})
     assert me.status_code == 200
     assert me.json()["user"]["role"] == "trainer"
+
+
+def test_coach_food_logging_persists_to_meal_scans(tmp_path):
+    client = _client(tmp_path)
+
+    class MealFakeSarvam(FakeSarvamService):
+        def run_coach_turn(self, user_text: str, language_code: str = "hi-IN", active_plan_summary: str = "", recent_logs=None):
+            return {
+                "is_workout_log": False,
+                "is_meal_log": True,
+                "exercise": "Meal Check-in",
+                "sets": 0,
+                "reps": 0,
+                "weight_kg": 0.0,
+                "calories_est": 0,
+                "dish_name": "2 Boiled Eggs",
+                "meal_calories_est": 156,
+                "protein_g": 12.6,
+                "carbs_g": 1.1,
+                "fat_g": 10.6,
+                "rest_seconds": 0,
+                "coach_reply": "Solid 12.6g protein fuel from 2 eggs!",
+                "model": "sarvam-105b-conversations",
+            }
+
+    app.dependency_overrides[coach.get_sarvam] = lambda: MealFakeSarvam()
+    hdr = {"X-Akhada-Session": "athlete_food_test"}
+    resp = client.post(
+        "/api/coach/text-turn",
+        headers=hdr,
+        json={"text": "Ate 2 boiled eggs", "language_code": "en-IN", "include_audio": False},
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["saved_log"] is None
+    assert body["saved_meal"]["dish_name"] == "2 Boiled Eggs"
+    assert body["saved_meal"]["calories_est"] == 156
+    assert body["saved_meal"]["protein_g"] == 12.6
+
+    dash = client.get("/api/dashboard", headers=hdr)
+    assert dash.status_code == 200
+    assert len(dash.json()["meal_scans"]) == 1
+    assert dash.json()["meal_scans"][0]["calories_est"] == 156
+
+
+def test_prism_float_score_formatted_cleanly():
+    from types import SimpleNamespace
+    from app.services.sarvam_client import SarvamService
+
+    svc = SarvamService.__new__(SarvamService)
+    svc.client = SimpleNamespace(
+        decisions=SimpleNamespace(
+            create=lambda **_: SimpleNamespace(
+                answers={
+                    "is_valid_skip": SimpleNamespace(noul=0.42),
+                    "discipline_tier": SimpleNamespace(
+                        score=2.4076522439718246,
+                        legend={"0": "pure_procrastination", "1": "weak_excuse", "2": "borderline", "3": "smart_recovery", "4": "iron_discipline"},
+                    ),
+                    "recommended_action": SimpleNamespace(choice="light_session"),
+                }
+            )
+        ),
+        chat=SimpleNamespace(
+            completions_v2=lambda **_: SimpleNamespace(
+                choices=[SimpleNamespace(message=SimpleNamespace(content="Halka warm-up kar lo!"))]
+            )
+        ),
+    )
+    out = svc.judge_excuse(dilemma="Tired after work", language_code="hi-IN")
+    assert out["discipline_score"] == "Borderline (2.4/4)"
+

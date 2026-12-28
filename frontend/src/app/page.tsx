@@ -422,11 +422,18 @@ export default function HomePage() {
             <HandsFreeCoach
               languageCode={languageCode}
               logs={snapshot.workout_logs}
+              mealScans={snapshot.meal_scans || []}
               journals={snapshot.dictation_journals || []}
               onNewLog={(log) =>
                 setSnapshot((s) => ({
                   ...s,
                   workout_logs: [log, ...s.workout_logs],
+                }))
+              }
+              onNewMeal={(meal) =>
+                setSnapshot((s) => ({
+                  ...s,
+                  meal_scans: [meal, ...(s.meal_scans || [])],
                 }))
               }
               onNewJournal={(journal) =>

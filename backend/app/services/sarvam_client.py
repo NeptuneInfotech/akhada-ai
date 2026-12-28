@@ -127,16 +127,24 @@ class SarvamService:
             "You are AkhadaAI Coach — an energetic, no-nonsense yet supportive Indian gym & fitness buddy. "
             "Respond ONLY with valid JSON matching this exact schema:\n"
             "{\n"
-            '  "is_workout_log": boolean,\n'
+            '  "is_workout_log": boolean (true if user logged physical exercises/sets/cardio),\n'
+            '  "is_meal_log": boolean (true if user mentioned eating food, protein, eggs, paneer, roti, shake, etc.),\n'
             '  "exercise": string (e.g. "Bench Press", "Squats", "General Check-in"),\n'
             '  "sets": integer,\n'
             '  "reps": integer,\n'
             '  "weight_kg": number,\n'
-            '  "calories_est": integer,\n'
-            '  "rest_seconds": integer (suggested rest timer, e.g. 60 or 90, 0 if none),\n'
+            '  "calories_est": integer (calories burned for workout; 0 for meals),\n'
+            '  "dish_name": string (short dish name if is_meal_log=true, else ""),\n'
+            '  "meal_calories_est": integer (estimated food calories if is_meal_log=true, else 0),\n'
+            '  "protein_g": number (estimated protein grams if is_meal_log=true, else 0),\n'
+            '  "carbs_g": number,\n'
+            '  "fat_g": number,\n'
+            '  "rest_seconds": integer (suggested rest timer for workouts, e.g. 60 or 90, 0 if meal/none),\n'
             '  "coach_reply": string (short 1-2 sentence spoken response in ' + lang_hint + ")\n"
             "}\n"
-            "Keep coach_reply punchy (under 35 words) so text-to-speech playback feels instant."
+            "Rules:\n"
+            "- If user logs food like '2 eggs' or '150g paneer bhurji aur 2 roti', set is_meal_log=true with realistic Indian nutrition estimates and is_workout_log=false (unless they also logged a workout set).\n"
+            "- Keep coach_reply punchy (under 35 words) so text-to-speech playback feels instant."
         )
 
         user_prompt = (
@@ -152,22 +160,30 @@ class SarvamService:
                 {"role": "user", "content": user_prompt},
             ],
             temperature=0.4,
-            max_tokens=300,
+            max_tokens=360,
             response_format={"type": "json_object"},
         )
         raw = response.choices[0].message.content or "{}"
         parsed = self._safe_json(raw)
+        is_meal = bool(parsed.get("is_meal_log", False))
+        is_workout = bool(parsed.get("is_workout_log", not is_meal))
         return {
-            "is_workout_log": bool(parsed.get("is_workout_log", True)),
+            "is_workout_log": is_workout,
+            "is_meal_log": is_meal,
             "exercise": str(parsed.get("exercise") or "Gym Session"),
             "sets": int(parsed.get("sets") or 1),
             "reps": int(parsed.get("reps") or 0),
             "weight_kg": float(parsed.get("weight_kg") or 0),
             "calories_est": int(parsed.get("calories_est") or 0),
-            "rest_seconds": int(parsed.get("rest_seconds") or 60),
+            "dish_name": str(parsed.get("dish_name") or "").strip(),
+            "meal_calories_est": int(parsed.get("meal_calories_est") or 0),
+            "protein_g": float(parsed.get("protein_g") or 0),
+            "carbs_g": float(parsed.get("carbs_g") or 0),
+            "fat_g": float(parsed.get("fat_g") or 0),
+            "rest_seconds": int(parsed.get("rest_seconds") or (0 if is_meal else 60)),
             "coach_reply": str(
                 parsed.get("coach_reply")
-                or "Zabardast! Set log ho gaya hai. 60 second rest lo aur next set phod do!"
+                or "Zabardast! Log save ho gaya hai. Consistency banaye rakho!"
             ),
             "model": "sarvam-105b-conversations",
         }
@@ -255,9 +271,24 @@ class SarvamService:
 
         verdict = "LEGIT_RECOVERY" if allow_prob >= 0.55 else "NO_EXCUSES_GO"
         action_choice = getattr(action_obj, "choice", "go_now")
-        score_idx = str(getattr(tier_obj, "score", "0"))
+        raw_score = getattr(tier_obj, "score", 0)
         legend = getattr(tier_obj, "legend", {}) or {}
-        discipline_label = legend.get(score_idx, str(score_idx))
+        tier_defaults = [
+            "Pure Procrastination",
+            "Weak Excuse",
+            "Borderline",
+            "Smart Recovery",
+            "Iron Discipline",
+        ]
+        try:
+            score_num = max(0.0, min(4.0, float(raw_score)))
+            bucket = round(score_num)
+            raw_label = str(legend.get(str(bucket)) or tier_defaults[bucket])
+            pretty_label = raw_label.replace("_", " ").title()
+            discipline_label = f"{pretty_label} ({score_num:.1f}/4)"
+        except (TypeError, ValueError):
+            raw_label = str(legend.get(str(raw_score), raw_score))
+            discipline_label = raw_label.replace("_", " ").title()
 
         lang_hint = self._language_style_hint(language_code)
         roast_resp = self.client.chat.completions_v2(

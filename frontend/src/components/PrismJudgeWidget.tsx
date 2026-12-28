@@ -11,6 +11,26 @@ interface Props {
   onCheckCreated: (check: PrismCheck) => void;
 }
 
+const TIER_LABELS = [
+  "Pure Procrastination",
+  "Weak Excuse",
+  "Borderline",
+  "Smart Recovery",
+  "Iron Discipline",
+];
+
+function formatDisciplineScore(raw?: string | null): string {
+  if (!raw) return "";
+  const trimmed = String(raw).trim();
+  const num = Number(trimmed);
+  if (!Number.isNaN(num) && trimmed !== "") {
+    const clamped = Math.max(0, Math.min(4, num));
+    const bucket = Math.round(clamped);
+    return `${TIER_LABELS[bucket]} (${clamped.toFixed(1)}/4)`;
+  }
+  return trimmed.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 export default function PrismJudgeWidget({
   languageCode,
   checks,
@@ -133,8 +153,8 @@ export default function PrismJudgeWidget({
                 ? "LEGIT RECOVERY"
                 : "NO EXCUSES — HIT THE GYM!"}
             </span>
-            <span className="text-[11px] font-mono text-[#6E6E6E]">
-              {latest.discipline_score}
+            <span className="text-[11px] font-semibold text-[#6E6E6E] text-right">
+              {formatDisciplineScore(latest.discipline_score)}
             </span>
           </div>
 

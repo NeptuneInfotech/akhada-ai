@@ -4,6 +4,7 @@ from pydantic import BaseModel
 from app.db import (
     compute_progressive_overload,
     insert_dictation_journal,
+    insert_meal_scan,
     insert_workout_log,
     list_dictation_journals,
     list_fitness_plans,
@@ -52,8 +53,9 @@ def _persist_turn_and_tts(
     session_id: str = "demo",
 ) -> dict:
     saved_log = None
+    saved_meal = None
     next_target = None
-    if turn["is_workout_log"]:
+    if turn.get("is_workout_log"):
         saved_log = insert_workout_log(
             exercise=turn["exercise"],
             sets=turn["sets"],
@@ -67,6 +69,27 @@ def _persist_turn_and_tts(
         )
         next_target = compute_progressive_overload(turn["exercise"], session_id=session_id)
 
+    if turn.get("is_meal_log") and (
+        int(turn.get("meal_calories_est") or 0) > 0
+        or float(turn.get("protein_g") or 0) > 0
+        or turn.get("dish_name")
+    ):
+        protein_g = float(turn.get("protein_g") or 0)
+        saved_meal = insert_meal_scan(
+            dish_name=str(turn.get("dish_name") or transcript[:60]).strip(),
+            calories_est=int(turn.get("meal_calories_est") or 0),
+            protein_g=protein_g,
+            carbs_g=float(turn.get("carbs_g") or 0),
+            fat_g=float(turn.get("fat_g") or 0),
+            sugar_g=0.0,
+            health_verdict="CLEAN_FUEL" if protein_g >= 12 else "BALANCED",
+            hidden_flags=[],
+            indian_swap="",
+            coach_note=turn["coach_reply"],
+            language_code=language_code,
+            session_id=session_id,
+        )
+
     audio_payload = {}
     if include_audio:
         tts = sarvam.synthesize_speech(turn["coach_reply"], language_code=language_code)
@@ -79,6 +102,7 @@ def _persist_turn_and_tts(
 
     return {
         "saved_log": saved_log,
+        "saved_meal": saved_meal,
         "next_target": next_target,
         **audio_payload,
     }

@@ -12,9 +12,11 @@ import {
   TrendingUp,
   NotebookPen,
   Upload,
+  Utensils,
 } from "lucide-react";
 import {
   DictationJournal,
+  MealScan,
   NextTarget,
   WorkoutLog,
   playBase64Audio,
@@ -27,16 +29,20 @@ import { getLanguagePack } from "@/lib/languages";
 interface Props {
   languageCode: string;
   logs: WorkoutLog[];
+  mealScans?: MealScan[];
   journals: DictationJournal[];
   onNewLog: (log: WorkoutLog) => void;
+  onNewMeal?: (meal: MealScan) => void;
   onNewJournal: (journal: DictationJournal) => void;
 }
 
 export default function HandsFreeCoach({
   languageCode,
   logs,
+  mealScans = [],
   journals,
   onNewLog,
+  onNewMeal,
   onNewJournal,
 }: Props) {
   const langPack = getLanguagePack(languageCode);
@@ -66,6 +72,7 @@ export default function HandsFreeCoach({
     transcript: string;
     turn: { coach_reply: string; rest_seconds?: number };
     saved_log?: WorkoutLog | null;
+    saved_meal?: MealScan | null;
     next_target?: NextTarget | null;
     audio_base64?: string;
     audio_content_type?: string;
@@ -80,6 +87,9 @@ export default function HandsFreeCoach({
     }
     if (res.saved_log) {
       onNewLog(res.saved_log);
+    }
+    if (res.saved_meal) {
+      onNewMeal?.(res.saved_meal);
     }
     if (res.audio_base64) {
       setAudioB64(res.audio_base64);
@@ -465,26 +475,52 @@ export default function HandsFreeCoach({
         </p>
       )}
 
-      {/* Auto-Logged Sets Table */}
+      {/* Auto-Logged Sets & Meals Today */}
       <div className="mt-auto border-t border-slate-100 pt-3">
-        <div className="flex items-center justify-between mb-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
           <h3 className="text-xs font-bold uppercase tracking-wider text-[#1A1A1A] flex items-center gap-1.5">
             <Dumbbell className="h-3.5 w-3.5 text-[#7C3AED]" /> Auto-Logged
-            Today ({logs.length})
+            Today ({logs.length + mealScans.length})
           </h3>
-          <span className="text-xs font-semibold text-[#16A34A] flex items-center gap-1">
-            <Flame className="h-3.5 w-3.5 text-[#F59E0B]" />
-            {logs.reduce((acc, x) => acc + (x.calories_est || 0), 0)} kcal
-          </span>
+          <div className="flex items-center gap-2 text-xs font-semibold">
+            <span className="text-[#D97706] flex items-center gap-1">
+              <Flame className="h-3.5 w-3.5 text-[#F59E0B]" />
+              {logs.reduce((acc, x) => acc + (x.calories_est || 0), 0)} burned
+            </span>
+            {mealScans.length > 0 && (
+              <span className="text-[#16A34A] flex items-center gap-1">
+                <Utensils className="h-3 w-3" />
+                {mealScans.reduce((acc, m) => acc + (m.calories_est || 0), 0)} kcal eaten
+              </span>
+            )}
+          </div>
         </div>
 
-        {logs.length === 0 ? (
+        {logs.length === 0 && mealScans.length === 0 ? (
           <p className="text-xs text-[#6E6E6E]">
-            No sets logged yet — tap a quick chip or speak into the mic!
+            No sets or meals logged yet — tap a quick chip or speak into the mic!
           </p>
         ) : (
           <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
-            {logs.slice(0, 6).map((item) => (
+            {mealScans.slice(0, 3).map((meal) => (
+              <div
+                key={`meal-${meal.id}`}
+                className="flex items-center justify-between rounded-xl bg-emerald-50/70 border border-emerald-200 px-3.5 py-2 text-xs"
+              >
+                <div className="min-w-0 truncate">
+                  <span className="font-semibold text-[#1A1A1A]">
+                    {meal.dish_name}
+                  </span>
+                  <span className="text-emerald-700 ml-2 font-medium">
+                    +{Math.round(meal.protein_g)}g protein
+                  </span>
+                </div>
+                <span className="shrink-0 text-emerald-700 font-mono font-semibold ml-2">
+                  +{meal.calories_est} kcal
+                </span>
+              </div>
+            ))}
+            {logs.slice(0, 5).map((item) => (
               <div
                 key={item.id}
                 className="flex items-center justify-between rounded-xl bg-[#F8F7FC] border border-slate-200 px-3.5 py-2 text-xs"
@@ -499,7 +535,7 @@ export default function HandsFreeCoach({
                   </span>
                 </div>
                 <span className="shrink-0 text-[#7C3AED] font-mono font-semibold ml-2">
-                  {item.calories_est > 0 ? `${item.calories_est} kcal` : "Logged"}
+                  {item.calories_est > 0 ? `${item.calories_est} kcal burned` : "Logged"}
                 </span>
               </div>
             ))}
