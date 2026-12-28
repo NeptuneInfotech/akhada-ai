@@ -122,6 +122,9 @@ export default function Akhada3DCampusPage() {
     renderer.domElement.style.width = "100%";
     renderer.domElement.style.height = "100%";
     renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
 
@@ -233,16 +236,32 @@ export default function Akhada3DCampusPage() {
 
       const t = clock.elapsedTime;
       if (isMoving) {
-        const swing = Math.sin(t * 10) * 0.55;
-        athlete.leftLeg.rotation.x = swing;
-        athlete.rightLeg.rotation.x = -swing;
-        athlete.leftArm.rotation.x = -swing * 0.8;
-        athlete.rightArm.rotation.x = swing * 0.8;
+        const phase = t * 9.5;
+        const swing = Math.sin(phase) * 0.55;
+        athlete.leftLeg.upper.rotation.x = swing;
+        athlete.rightLeg.upper.rotation.x = -swing;
+        athlete.leftLeg.lower.rotation.x =
+          Math.max(0, -Math.sin(phase)) * 0.72 + 0.08;
+        athlete.rightLeg.lower.rotation.x =
+          Math.max(0, Math.sin(phase)) * 0.72 + 0.08;
+
+        athlete.leftArm.upper.rotation.x = -swing * 0.75;
+        athlete.rightArm.upper.rotation.x = swing * 0.75;
+        athlete.leftArm.lower.rotation.x = -0.35 - Math.max(0, swing) * 0.45;
+        athlete.rightArm.lower.rotation.x = -0.35 - Math.max(0, -swing) * 0.45;
+        athlete.torso.position.y = 0.82 + Math.abs(Math.sin(phase)) * 0.025;
       } else {
-        athlete.leftLeg.rotation.x *= 0.85;
-        athlete.rightLeg.rotation.x *= 0.85;
-        athlete.leftArm.rotation.x *= 0.85;
-        athlete.rightArm.rotation.x *= 0.85;
+        athlete.leftLeg.upper.rotation.x *= 0.85;
+        athlete.rightLeg.upper.rotation.x *= 0.85;
+        athlete.leftLeg.lower.rotation.x *= 0.85;
+        athlete.rightLeg.lower.rotation.x *= 0.85;
+        athlete.leftArm.upper.rotation.x *= 0.85;
+        athlete.rightArm.upper.rotation.x *= 0.85;
+        athlete.leftArm.lower.rotation.x =
+          athlete.leftArm.lower.rotation.x * 0.85 - 0.12 * 0.15;
+        athlete.rightArm.lower.rotation.x =
+          athlete.rightArm.lower.rotation.x * 0.85 - 0.12 * 0.15;
+        athlete.torso.position.y = 0.82 + Math.sin(t * 2.2) * 0.008;
       }
 
       beacons.forEach((b, idx) => {
