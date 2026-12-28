@@ -162,11 +162,10 @@ export default function HomePage() {
           <div className="flex items-center gap-2 shrink-0">
             <Link
               href="/3d"
-              className="inline-flex items-center gap-1.5 text-xs px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#EDE7FB] hover:bg-[#E2D4FA] text-[#6D28D9] font-semibold whitespace-nowrap transition"
+              className="hidden sm:inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-xl bg-[#EDE7FB] hover:bg-[#E2D4FA] text-[#6D28D9] font-semibold whitespace-nowrap transition"
             >
               <Box className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">3D Gym</span>
-              <span className="sm:hidden">3D</span>
+              <span>3D Gym</span>
             </Link>
 
             <AuthModal user={authUser} onAuthChange={handleAuthChange} />
@@ -201,7 +200,7 @@ export default function HomePage() {
               value={languageCode}
               onChange={(e) => setLanguageCode(e.target.value)}
               aria-label="Select coaching language"
-              className="rounded-xl bg-[#F8F7FC] border border-slate-200 hover:border-[#7C3AED] px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-[#1A1A1A] focus:outline-none focus:border-[#7C3AED] cursor-pointer max-w-[125px] sm:max-w-none"
+              className="rounded-xl bg-[#F8F7FC] border border-slate-200 hover:border-[#7C3AED] px-2 sm:px-3 py-1.5 text-xs font-semibold text-[#1A1A1A] focus:outline-none focus:border-[#7C3AED] cursor-pointer max-w-[110px] sm:max-w-none"
             >
               {LANGUAGE_LIST.map((l) => (
                 <option key={l.code} value={l.code}>
@@ -263,7 +262,9 @@ export default function HomePage() {
 
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#EDE7FB] text-[#6D28D9] text-xs font-semibold">
               <Dumbbell className="h-3.5 w-3.5 shrink-0" />
-              {snapshot.workout_logs.length} Sets
+              {snapshot.workout_logs.length === 1
+                ? "1 Set"
+                : `${snapshot.workout_logs.length} Sets`}
             </span>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200/60 text-xs font-semibold">
               <Flame className="h-3.5 w-3.5 shrink-0" />
@@ -354,7 +355,7 @@ export default function HomePage() {
           </div>
         )}
 
-        {/* Mobile Quick-Jump 2x2 Grid (No Horizontal Overflow/Scrollbar) */}
+        {/* Mobile Quick-Jump 2x2 Grid + 3D Studio Link (No Horizontal Overflow/Scrollbar) */}
         <div className="grid grid-cols-2 gap-2 lg:hidden text-xs font-semibold text-center">
           <a
             href="#coach"
@@ -380,6 +381,13 @@ export default function HomePage() {
           >
             Excuse Judge
           </a>
+          <Link
+            href="/3d"
+            className="col-span-2 px-3 py-2 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] text-white inline-flex items-center justify-center gap-1.5 shadow-sm"
+          >
+            <Box className="h-3.5 w-3.5" />
+            Enter Walkable 3D Gym Studio →
+          </Link>
         </div>
       </div>
 

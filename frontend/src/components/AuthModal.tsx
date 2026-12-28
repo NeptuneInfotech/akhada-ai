@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { LogIn, LogOut, ShieldCheck, UserPlus, X } from "lucide-react";
 import {
   AuthUser,
@@ -64,9 +65,9 @@ export default function AuthModal({ user, onAuthChange }: Props) {
 
   if (user) {
     return (
-      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#EDE7FB] text-[#6D28D9] text-xs font-semibold">
+      <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#EDE7FB] text-[#6D28D9] text-xs font-semibold shrink-0">
         <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-        <span className="truncate max-w-[90px] sm:max-w-[140px]">
+        <span className="truncate max-w-[72px] sm:max-w-[140px]">
           {user.display_name}
         </span>
         <span className="hidden md:inline text-[10px] uppercase px-1.5 py-0.5 rounded bg-white/80 text-[#6D28D9]">
@@ -85,41 +86,29 @@ export default function AuthModal({ user, onAuthChange }: Props) {
     );
   }
 
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => {
-          setError("");
-          setOpen(true);
-        }}
-        className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-xl bg-[#1A1A1A] hover:bg-[#333333] text-white font-semibold whitespace-nowrap cursor-pointer transition"
-      >
-        <LogIn className="h-3.5 w-3.5" />
-        <span className="hidden sm:inline">Member Login</span>
-        <span className="sm:hidden">Login</span>
-      </button>
-
-      {open && (
-        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
-            <div className="bg-gradient-to-r from-[#A855F7] via-[#7C3AED] to-[#6D28D9] p-5 text-white flex items-start justify-between">
-              <div>
-                <h3 className="font-display font-extrabold text-lg">
-                  AkhadaAI Gym Member Access
-                </h3>
-                <p className="text-xs text-purple-100 mt-0.5">
-                  Sync your personal sets, PRs &amp; diet across phone &amp; gym kiosk
-                </p>
+  const modalNode =
+    open && typeof document !== "undefined"
+      ? createPortal(
+          <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+            <div className="bg-white rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200 my-auto">
+              <div className="bg-gradient-to-r from-[#A855F7] via-[#7C3AED] to-[#6D28D9] p-5 text-white flex items-start justify-between">
+                <div>
+                  <h3 className="font-display font-extrabold text-lg">
+                    AkhadaAI Gym Member Access
+                  </h3>
+                  <p className="text-xs text-purple-100 mt-0.5">
+                    Sync your personal sets, PRs &amp; diet across phone &amp; gym kiosk
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  aria-label="Close Member Login"
+                  className="p-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer shrink-0"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="p-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
 
             <div className="p-5 space-y-4">
               <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-[#F8F7FC] p-1 border border-slate-200 text-xs font-semibold">
@@ -226,8 +215,26 @@ export default function AuthModal({ user, onAuthChange }: Props) {
               </form>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )
+      : null;
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          setError("");
+          setOpen(true);
+        }}
+        className="inline-flex items-center gap-1.5 text-xs px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#1A1A1A] hover:bg-[#333333] text-white font-semibold whitespace-nowrap cursor-pointer transition shrink-0"
+      >
+        <LogIn className="h-3.5 w-3.5" />
+        <span className="hidden sm:inline">Member Login</span>
+        <span className="sm:hidden">Login</span>
+      </button>
+      {modalNode}
     </>
   );
 }

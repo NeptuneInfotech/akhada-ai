@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Award,
   Check,
@@ -171,6 +172,138 @@ export default function DailyGymCardModal({
     }
   }
 
+  const modalNode =
+    open && typeof document !== "undefined"
+      ? createPortal(
+          <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+            <div className="bg-white rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200 my-auto">
+              <div className="bg-gradient-to-r from-[#A855F7] via-[#7C3AED] to-[#6D28D9] p-5 text-white flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-purple-100">
+                    {workspaceMode === "demo"
+                      ? "Sample Demo Profile"
+                      : `Personal Log · ${sessionId}`}
+                  </p>
+                  <h3 className="font-display font-extrabold text-xl mt-0.5">
+                    Daily Workout Gym Card
+                  </h3>
+                  <p className="text-xs text-purple-100 mt-0.5">
+                    {languageLabel} · Readiness: {readinessScore}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  aria-label="Close Daily Gym Card"
+                  className="p-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer shrink-0"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="p-5 space-y-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="rounded-2xl bg-[#F8F7FC] border border-slate-200 p-3.5">
+                    <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#6E6E6E]">
+                      <Dumbbell className="h-3.5 w-3.5 text-[#7C3AED]" />
+                      WORKOUT SETS
+                    </div>
+                    <div className="font-display font-extrabold text-2xl text-[#1A1A1A] mt-1">
+                      {logs.length}
+                    </div>
+                  </div>
+                  <div className="rounded-2xl bg-[#F8F7FC] border border-slate-200 p-3.5">
+                    <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#6E6E6E]">
+                      <Flame className="h-3.5 w-3.5 text-amber-600" />
+                      ACTIVE BURN
+                    </div>
+                    <div className="font-display font-extrabold text-2xl text-[#1A1A1A] mt-1">
+                      {totalKcal} kcal
+                    </div>
+                  </div>
+                  <div className="rounded-2xl bg-[#F8F7FC] border border-slate-200 p-3.5">
+                    <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#6E6E6E]">
+                      <Utensils className="h-3.5 w-3.5 text-emerald-600" />
+                      PROTEIN
+                    </div>
+                    <div className="font-display font-extrabold text-2xl text-[#1A1A1A] mt-1">
+                      {proteinLogged}/{targetProtein}g
+                    </div>
+                  </div>
+                  <div className="rounded-2xl bg-[#F8F7FC] border border-slate-200 p-3.5">
+                    <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#6E6E6E]">
+                      <Award className="h-3.5 w-3.5 text-[#7C3AED]" />
+                      TOP LIFT PR
+                    </div>
+                    <div className="font-display font-extrabold text-xl text-[#7C3AED] mt-1 truncate">
+                      {topLift
+                        ? topLift.weight_kg > 0
+                          ? `${topLift.weight_kg}kg`
+                          : `${topLift.reps} reps`
+                        : "Fresh Start"}
+                    </div>
+                  </div>
+                </div>
+
+                {logs.length > 0 ? (
+                  <div className="rounded-2xl bg-[#F8F7FC] border border-slate-200 p-3 max-h-36 overflow-y-auto space-y-1.5">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#6E6E6E]">
+                      Your Logged Sets
+                    </div>
+                    {logs.slice(0, 4).map((l) => (
+                      <div
+                        key={l.id}
+                        className="flex items-center justify-between text-xs text-[#1A1A1A]"
+                      >
+                        <span className="font-semibold truncate">{l.exercise}</span>
+                        <span className="text-[#6E6E6E] font-mono shrink-0 ml-2">
+                          {l.sets}x{l.reps}
+                          {l.weight_kg > 0 ? ` @ ${l.weight_kg}kg` : ""}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="rounded-2xl bg-[#EDE7FB]/50 border border-[#D8BBFB] p-3 text-xs text-[#6D28D9]">
+                    Your personal gym card is clean and isolated! Log any set by voice or tap a preset workout chip to fill your card.
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={handleDownloadCard}
+                    className="flex-1 rounded-xl astro-btn-primary py-2.5 px-4 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    {downloaded ? (
+                      <>
+                        <Check className="h-4 w-4" /> PR Card Saved
+                      </>
+                    ) : (
+                      <>
+                        <Download className="h-4 w-4" /> Save PR PNG
+                      </>
+                    )}
+                  </button>
+                  {workspaceMode === "personal" && (
+                    <button
+                      type="button"
+                      disabled={resetting}
+                      onClick={handleReset}
+                      className="rounded-xl bg-[#F8F7FC] hover:bg-red-50 border border-slate-200 hover:border-red-200 text-[#6E6E6E] hover:text-red-600 py-2.5 px-3.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      {resetting ? "Clearing..." : "Clear Log"}
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )
+      : null;
+
   return (
     <>
       <button
@@ -181,134 +314,7 @@ export default function DailyGymCardModal({
         <Award className="h-3.5 w-3.5" />
         Daily Gym Card
       </button>
-
-      {open && (
-        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
-            <div className="bg-gradient-to-r from-[#A855F7] via-[#7C3AED] to-[#6D28D9] p-5 text-white flex items-start justify-between gap-3">
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-purple-100">
-                  {workspaceMode === "demo"
-                    ? "Sample Demo Profile"
-                    : `Personal Log · ${sessionId}`}
-                </p>
-                <h3 className="font-display font-extrabold text-xl mt-0.5">
-                  Daily Workout Gym Card
-                </h3>
-                <p className="text-xs text-purple-100 mt-0.5">
-                  {languageLabel} · Readiness: {readinessScore}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                aria-label="Close Daily Gym Card"
-                className="p-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="p-5 space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-2xl bg-[#F8F7FC] border border-slate-200 p-3.5">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#6E6E6E]">
-                    <Dumbbell className="h-3.5 w-3.5 text-[#7C3AED]" />
-                    WORKOUT SETS
-                  </div>
-                  <div className="font-display font-extrabold text-2xl text-[#1A1A1A] mt-1">
-                    {logs.length}
-                  </div>
-                </div>
-                <div className="rounded-2xl bg-[#F8F7FC] border border-slate-200 p-3.5">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#6E6E6E]">
-                    <Flame className="h-3.5 w-3.5 text-amber-600" />
-                    ACTIVE BURN
-                  </div>
-                  <div className="font-display font-extrabold text-2xl text-[#1A1A1A] mt-1">
-                    {totalKcal} kcal
-                  </div>
-                </div>
-                <div className="rounded-2xl bg-[#F8F7FC] border border-slate-200 p-3.5">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#6E6E6E]">
-                    <Utensils className="h-3.5 w-3.5 text-emerald-600" />
-                    PROTEIN
-                  </div>
-                  <div className="font-display font-extrabold text-2xl text-[#1A1A1A] mt-1">
-                    {proteinLogged}/{targetProtein}g
-                  </div>
-                </div>
-                <div className="rounded-2xl bg-[#F8F7FC] border border-slate-200 p-3.5">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#6E6E6E]">
-                    <Award className="h-3.5 w-3.5 text-[#7C3AED]" />
-                    TOP LIFT PR
-                  </div>
-                  <div className="font-display font-extrabold text-xl text-[#7C3AED] mt-1 truncate">
-                    {topLift
-                      ? topLift.weight_kg > 0
-                        ? `${topLift.weight_kg}kg`
-                        : `${topLift.reps} reps`
-                      : "Fresh Start"}
-                  </div>
-                </div>
-              </div>
-
-              {logs.length > 0 ? (
-                <div className="rounded-2xl bg-[#F8F7FC] border border-slate-200 p-3 max-h-36 overflow-y-auto space-y-1.5">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#6E6E6E]">
-                    Your Logged Sets
-                  </div>
-                  {logs.slice(0, 4).map((l) => (
-                    <div
-                      key={l.id}
-                      className="flex items-center justify-between text-xs text-[#1A1A1A]"
-                    >
-                      <span className="font-semibold truncate">{l.exercise}</span>
-                      <span className="text-[#6E6E6E] font-mono shrink-0 ml-2">
-                        {l.sets}x{l.reps}
-                        {l.weight_kg > 0 ? ` @ ${l.weight_kg}kg` : ""}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="rounded-2xl bg-[#EDE7FB]/50 border border-[#D8BBFB] p-3 text-xs text-[#6D28D9]">
-                  Your personal gym card is clean and isolated! Log any set by voice or tap a preset workout chip to fill your card.
-                </div>
-              )}
-
-              <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                <button
-                  type="button"
-                  onClick={handleDownloadCard}
-                  className="flex-1 rounded-xl astro-btn-primary py-2.5 px-4 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  {downloaded ? (
-                    <>
-                      <Check className="h-4 w-4" /> PR Card Saved
-                    </>
-                  ) : (
-                    <>
-                      <Download className="h-4 w-4" /> Save PR PNG
-                    </>
-                  )}
-                </button>
-                {workspaceMode === "personal" && (
-                  <button
-                    type="button"
-                    disabled={resetting}
-                    onClick={handleReset}
-                    className="rounded-xl bg-[#F8F7FC] hover:bg-red-50 border border-slate-200 hover:border-red-200 text-[#6E6E6E] hover:text-red-600 py-2.5 px-3.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    {resetting ? "Clearing..." : "Clear Log"}
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {modalNode}
     </>
   );
 }

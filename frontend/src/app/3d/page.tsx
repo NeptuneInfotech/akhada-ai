@@ -354,17 +354,20 @@ export default function Akhada3DCampusPage() {
   return (
     <div className="min-h-screen flex flex-col bg-[#F8F7FC]">
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl bg-[#F8F7FC] hover:bg-[#EDE7FB] border border-slate-200 text-[#1A1A1A] shrink-0"
+              className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#F8F7FC] hover:bg-[#EDE7FB] border border-slate-200 text-[#1A1A1A] shrink-0"
             >
-              <ArrowLeft className="h-3.5 w-3.5" /> Dashboard
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Dashboard</span>
+              <span className="sm:hidden">Back</span>
             </Link>
             <div className="min-w-0">
-              <h1 className="font-display font-extrabold text-sm sm:text-lg text-[#1A1A1A] truncate">
-                <span className="text-[#7C3AED]">AkhadaAI</span> 3D Gym Studio
+              <h1 className="font-display font-extrabold text-sm sm:text-lg text-[#1A1A1A] whitespace-nowrap">
+                <span className="hidden sm:inline text-[#7C3AED]">AkhadaAI </span>
+                3D Gym<span className="hidden md:inline"> Studio</span>
               </h1>
               <p className="text-[11px] text-[#6E6E6E] hidden md:block">
                 WASD / Arrows to walk · Drag view to look around · Tap stations below
@@ -372,13 +375,13 @@ export default function Akhada3DCampusPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <AuthModal user={authUser} onAuthChange={handleAuthChange} />
             <select
               value={languageCode}
               onChange={(e) => setLanguageCode(e.target.value)}
               aria-label="Select 3D campus language"
-              className="rounded-xl bg-[#F8F7FC] border border-slate-200 px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-[#1A1A1A] max-w-[125px] sm:max-w-none"
+              className="rounded-xl bg-[#F8F7FC] border border-slate-200 px-2 sm:px-3 py-1.5 text-xs font-semibold text-[#1A1A1A] max-w-[110px] sm:max-w-none"
             >
               {LANGUAGE_LIST.map((l) => (
                 <option key={l.code} value={l.code}>
