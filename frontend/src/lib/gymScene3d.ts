@@ -372,11 +372,11 @@ export function buildGymEnvironment(scene: THREE.Scene): {
   posterRight.position.set(13.5, 3.1, -1.5);
   scene.add(posterLeft, posterRight);
 
-  [-9, 0, 9].forEach((x) => {
+  [-10.5, 10.5].forEach((x) => {
     const beam = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 21), darkSteel);
-    beam.position.set(x, 6.5, 0);
-    const led = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 16), neonPurple);
-    led.position.set(x, 6.35, -1);
+    beam.position.set(x, 7.8, 0);
+    const led = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 16), neonPurple);
+    led.position.set(x, 7.65, -1);
     scene.add(beam, led);
   });
 

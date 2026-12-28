@@ -110,6 +110,8 @@ export default function Akhada3DCampusPage() {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height, false);
     renderer.domElement.style.display = "block";
+    renderer.domElement.style.position = "absolute";
+    renderer.domElement.style.inset = "0";
     renderer.domElement.style.width = "100%";
     renderer.domElement.style.height = "100%";
     renderer.shadowMap.enabled = true;
@@ -397,20 +399,20 @@ export default function Akhada3DCampusPage() {
     RECEPTION_GREETINGS[languageCode] || RECEPTION_GREETINGS["en-IN"];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8F7FC]">
+    <div className="min-h-screen flex flex-col bg-[#F8F7FC] overflow-x-clip">
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="max-w-[1440px] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div className="max-w-[1440px] w-full mx-auto px-2.5 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <Link
               href="/"
-              className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#F8F7FC] hover:bg-[#EDE7FB] border border-slate-200 text-[#1A1A1A] shrink-0"
+              className="inline-flex items-center gap-1 text-xs font-semibold px-2 sm:px-3 py-1.5 rounded-xl bg-[#F8F7FC] hover:bg-[#EDE7FB] border border-slate-200 text-[#1A1A1A] shrink-0"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Dashboard</span>
               <span className="sm:hidden">Back</span>
             </Link>
-            <div>
-              <h1 className="font-display font-extrabold text-sm sm:text-lg text-[#1A1A1A] whitespace-nowrap">
+            <div className="min-w-0">
+              <h1 className="font-display font-extrabold text-sm sm:text-lg text-[#1A1A1A] truncate">
                 <span className="hidden sm:inline text-[#7C3AED]">AkhadaAI </span>
                 3D Gym<span className="hidden md:inline"> Studio</span>
               </h1>
@@ -426,7 +428,7 @@ export default function Akhada3DCampusPage() {
               value={languageCode}
               onChange={(e) => setLanguageCode(e.target.value)}
               aria-label="Select 3D campus language"
-              className="rounded-xl bg-[#F8F7FC] border border-slate-200 px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-[#1A1A1A] w-[94px] sm:w-auto"
+              className="rounded-xl bg-[#F8F7FC] border border-slate-200 px-1.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-[#1A1A1A] w-[82px] sm:w-auto"
             >
               {LANGUAGE_LIST.map((l) => (
                 <option key={l.code} value={l.code}>
@@ -439,18 +441,18 @@ export default function Akhada3DCampusPage() {
       </header>
 
       <main className="max-w-[1440px] w-full mx-auto px-3 sm:px-6 py-4 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        <div className="lg:col-span-8 flex flex-col gap-3">
+        <div className="lg:col-span-8 min-w-0 flex flex-col gap-3">
           {/* 3D Viewport — Supports Clean Edge-to-Edge Fullscreen on Desktop & iOS/Android Mobile */}
           <div
             className={
               isFullscreen
                 ? "fixed inset-0 z-50 bg-[#161824] flex flex-col cursor-grab active:cursor-grabbing"
-                : "astro-card rounded-2xl overflow-hidden relative h-[380px] sm:h-[540px] flex flex-col flex-1 bg-[#161824] cursor-grab active:cursor-grabbing"
+                : "rounded-2xl border border-slate-200 shadow-sm overflow-hidden relative h-[360px] sm:h-[540px] flex flex-col bg-[#161824] cursor-grab active:cursor-grabbing"
             }
           >
             <div
               ref={mountRef}
-              className="w-full flex-1 min-h-0 overflow-hidden"
+              className="relative w-full flex-1 min-h-[300px] overflow-hidden"
             />
 
             {/* Top-Left Active Station Pill */}
@@ -569,7 +571,7 @@ export default function Akhada3DCampusPage() {
           </div>
         </div>
 
-        <div className="lg:col-span-4 astro-card rounded-2xl p-5 flex flex-col gap-4">
+        <div className="lg:col-span-4 min-w-0 astro-card rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
           <div className="pb-3 border-b border-slate-100">
             <span className="inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EDE7FB] text-[#6D28D9]">
               {currentZone.sarvamStack}

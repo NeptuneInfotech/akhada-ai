@@ -136,7 +136,7 @@ export default function HomePage() {
     mealScans.length === 0;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8F7FC] overflow-x-hidden">
+    <div className="min-h-screen flex flex-col bg-[#F8F7FC] overflow-x-clip">
       {/* Clean White AstroDisha Light Header */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="max-w-[1440px] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
@@ -394,7 +394,7 @@ export default function HomePage() {
       {/* Equal-Height 3-Column SaaS Dashboard Grid (Voice Coach First on Mobile) */}
       <main className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-4 flex-1">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-          <div id="wakeup" className="lg:col-span-4 flex scroll-mt-20">
+          <div id="wakeup" className="lg:col-span-4 min-w-0 flex scroll-mt-20">
             <WakeupCallCard
               languageCode={languageCode}
               calls={snapshot.wakeup_calls}
@@ -418,7 +418,7 @@ export default function HomePage() {
             />
           </div>
 
-          <div id="coach" className="order-first lg:order-none lg:col-span-4 flex scroll-mt-20">
+          <div id="coach" className="order-first lg:order-none lg:col-span-4 min-w-0 flex scroll-mt-20">
             <HandsFreeCoach
               languageCode={languageCode}
               logs={snapshot.workout_logs}
@@ -438,7 +438,7 @@ export default function HomePage() {
             />
           </div>
 
-          <div className="lg:col-span-4 flex flex-col gap-5">
+          <div className="lg:col-span-4 min-w-0 flex flex-col gap-5">
             <div id="plans" className="scroll-mt-20">
               <PlanUploader
                 languageCode={languageCode}

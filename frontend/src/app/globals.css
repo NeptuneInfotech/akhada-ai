@@ -20,7 +20,9 @@
   --font-mono: var(--font-mono), ui-monospace, monospace;
 }
 
+html,
 body {
+  overflow-x: clip;
   background-color: #f8f7fc;
   color: #1a1a1a;
   font-family: var(--font-sans), var(--font-devanagari), system-ui, sans-serif;
