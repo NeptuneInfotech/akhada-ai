@@ -139,14 +139,14 @@ export default function HomePage() {
     <div className="min-h-screen flex flex-col bg-[#F8F7FC] overflow-x-hidden">
       {/* Clean White AstroDisha Light Header */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-            <div className="h-10 w-10 shrink-0 rounded-xl bg-gradient-to-br from-[#A855F7] via-[#7C3AED] to-[#6D28D9] flex items-center justify-center text-white shadow-sm shadow-[#7C3AED]/30">
-              <Dumbbell className="h-5 w-5 stroke-[2.2]" />
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <div className="h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-xl bg-gradient-to-br from-[#A855F7] via-[#7C3AED] to-[#6D28D9] flex items-center justify-center text-white shadow-sm shadow-[#7C3AED]/30">
+              <Dumbbell className="h-4 w-4 sm:h-5 sm:w-5 stroke-[2.2]" />
             </div>
-            <div className="min-w-0">
+            <div>
               <div className="flex items-center gap-2.5">
-                <h1 className="font-display font-extrabold text-xl tracking-tight text-[#1A1A1A]">
+                <h1 className="font-display font-extrabold text-lg sm:text-xl tracking-tight text-[#1A1A1A] whitespace-nowrap">
                   Akhada<span className="text-[#7C3AED]">AI</span>
                 </h1>
                 <span className="hidden sm:inline-block whitespace-nowrap text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EDE7FB] text-[#6D28D9]">
@@ -159,7 +159,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink-0">
             <Link
               href="/3d"
               className="hidden sm:inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-xl bg-[#EDE7FB] hover:bg-[#E2D4FA] text-[#6D28D9] font-semibold whitespace-nowrap transition"
@@ -200,7 +200,7 @@ export default function HomePage() {
               value={languageCode}
               onChange={(e) => setLanguageCode(e.target.value)}
               aria-label="Select coaching language"
-              className="rounded-xl bg-[#F8F7FC] border border-slate-200 hover:border-[#7C3AED] px-2 sm:px-3 py-1.5 text-xs font-semibold text-[#1A1A1A] focus:outline-none focus:border-[#7C3AED] cursor-pointer max-w-[110px] sm:max-w-none"
+              className="rounded-xl bg-[#F8F7FC] border border-slate-200 hover:border-[#7C3AED] px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-[#1A1A1A] focus:outline-none focus:border-[#7C3AED] cursor-pointer w-[92px] sm:w-auto"
             >
               {LANGUAGE_LIST.map((l) => (
                 <option key={l.code} value={l.code}>

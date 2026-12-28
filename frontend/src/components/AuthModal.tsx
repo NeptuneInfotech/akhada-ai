@@ -65,9 +65,9 @@ export default function AuthModal({ user, onAuthChange }: Props) {
 
   if (user) {
     return (
-      <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#EDE7FB] text-[#6D28D9] text-xs font-semibold shrink-0">
+      <div className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-xl bg-[#EDE7FB] text-[#6D28D9] text-xs font-semibold shrink-0">
         <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-        <span className="truncate max-w-[72px] sm:max-w-[140px]">
+        <span className="truncate max-w-[54px] sm:max-w-[140px]">
           {user.display_name}
         </span>
         <span className="hidden md:inline text-[10px] uppercase px-1.5 py-0.5 rounded bg-white/80 text-[#6D28D9]">

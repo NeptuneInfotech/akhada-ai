@@ -10,8 +10,11 @@ import {
   Dumbbell,
   FileText,
   Flame,
+  Maximize2,
+  Minimize2,
   Send,
   ShieldAlert,
+  Sparkles,
   Utensils,
   Volume2,
 } from "lucide-react";
@@ -31,9 +34,19 @@ import {
   GYM_ZONES,
   ZoneId,
   ZoneMeta,
+  animateGymNpcs,
   buildGymEnvironment,
 } from "@/lib/gymScene3d";
 import AuthModal from "@/components/AuthModal";
+
+const RECEPTION_GREETINGS: Record<string, string> = {
+  "hi-IN": "Hi! Namaste! AkhadaAI Gym me aapka swagat hai. Aaj kaunsi workout karenge?",
+  "gu-IN": "Hi! Namaste! AkhadaAI Gym ma tamaru swagat che. Aaje kai workout chhe?",
+  "mr-IN": "Hi! Namaskar! AkhadaAI Gym madhe swagat aahe. Aaj kuthli workout karaychi?",
+  "ta-IN": "Hi! Vanakkam! AkhadaAI Gym-ku varaverkirom. Innikku enna workout?",
+  "te-IN": "Hi! Namaskaram! AkhadaAI Gym ki swagatham. Eeroju em workout?",
+  "en-IN": "Hi there! Welcome to AkhadaAI Gym Studio! Tap any station or log a set.",
+};
 
 export default function Akhada3DCampusPage() {
   const mountRef = useRef<HTMLDivElement | null>(null);
@@ -43,6 +56,7 @@ export default function Akhada3DCampusPage() {
   const cameraYawRef = useRef<number>(0);
 
   const [activeZone, setActiveZone] = useState<ZoneId | null>("lifting");
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [languageCode, setLanguageCode] = useState("hi-IN");
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [snapshot, setSnapshot] = useState<DashboardSnapshot | null>(null);
@@ -84,7 +98,7 @@ export default function Akhada3DCampusPage() {
     if (!container) return;
 
     const scene = new THREE.Scene();
-    const { beacons, athlete } = buildGymEnvironment(scene);
+    const { beacons, athlete, npcs } = buildGymEnvironment(scene);
 
     const width = container.clientWidth || 800;
     const height = container.clientHeight || 520;
@@ -111,8 +125,8 @@ export default function Akhada3DCampusPage() {
       lastX = e.clientX;
       cameraYawRef.current = THREE.MathUtils.clamp(
         cameraYawRef.current - dx * 0.006,
-        -1.15,
-        1.15
+        -1.25,
+        1.25
       );
     };
     const onPointerUp = () => {
@@ -138,7 +152,7 @@ export default function Akhada3DCampusPage() {
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
 
-    const handleResize = () => {
+    const syncSize = () => {
       if (!container) return;
       const w = container.clientWidth || 800;
       const h = container.clientHeight || 520;
@@ -146,7 +160,9 @@ export default function Akhada3DCampusPage() {
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     };
-    window.addEventListener("resize", handleResize);
+    const resizeObs = new ResizeObserver(syncSize);
+    resizeObs.observe(container);
+    window.addEventListener("resize", syncSize);
 
     let rafId = 0;
     const clock = new THREE.Clock();
@@ -167,7 +183,6 @@ export default function Akhada3DCampusPage() {
       let isMoving = false;
       if (vx !== 0 || vz !== 0) {
         isMoving = true;
-        // Rotate movement vector by camera yaw
         const yaw = cameraYawRef.current;
         const rx = vx * Math.cos(yaw) + vz * Math.sin(yaw);
         const rz = -vx * Math.sin(yaw) + vz * Math.cos(yaw);
@@ -201,7 +216,6 @@ export default function Akhada3DCampusPage() {
         }
       }
 
-      // Stride / idle limb animation
       const t = clock.elapsedTime;
       if (isMoving) {
         const swing = Math.sin(t * 10) * 0.55;
@@ -221,14 +235,13 @@ export default function Akhada3DCampusPage() {
         b.position.y = 3.35 + Math.sin(t * 2 + idx) * 0.14;
       });
 
-      // Active zone detection
       let found: ZoneId | null = null;
       for (const z of GYM_ZONES) {
         const d = Math.hypot(
           athlete.root.position.x - z.pos[0],
           athlete.root.position.z - z.pos[1]
         );
-        if (d < 2.8) {
+        if (d < 2.85) {
           found = z.id;
           break;
         }
@@ -238,7 +251,14 @@ export default function Akhada3DCampusPage() {
         setActiveZone(found);
       }
 
-      // Smooth orbit follow camera behind athlete
+      // Animate all gym members, bench lifter, cardio runner, trainer & waving receptionist!
+      animateGymNpcs(
+        npcs,
+        t,
+        activeZoneRef.current === "reception",
+        activeZoneRef.current === "trainer"
+      );
+
       const yaw = cameraYawRef.current;
       const distCam = 9.8;
       const targetCamX = athlete.root.position.x + Math.sin(yaw) * distCam;
@@ -259,12 +279,13 @@ export default function Akhada3DCampusPage() {
 
     return () => {
       cancelAnimationFrame(rafId);
+      resizeObs.disconnect();
       renderer.domElement.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
-      window.removeEventListener("resize", handleResize);
+      window.removeEventListener("resize", syncSize);
       renderer.dispose();
     };
   }, []);
@@ -350,12 +371,14 @@ export default function Akhada3DCampusPage() {
   }
 
   const currentZone = GYM_ZONES.find((z) => z.id === activeZone) || GYM_ZONES[1];
+  const greetingText =
+    RECEPTION_GREETINGS[languageCode] || RECEPTION_GREETINGS["en-IN"];
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8F7FC]">
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="max-w-[1440px] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <Link
               href="/"
               className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#F8F7FC] hover:bg-[#EDE7FB] border border-slate-200 text-[#1A1A1A] shrink-0"
@@ -364,13 +387,13 @@ export default function Akhada3DCampusPage() {
               <span className="hidden sm:inline">Dashboard</span>
               <span className="sm:hidden">Back</span>
             </Link>
-            <div className="min-w-0">
+            <div>
               <h1 className="font-display font-extrabold text-sm sm:text-lg text-[#1A1A1A] whitespace-nowrap">
                 <span className="hidden sm:inline text-[#7C3AED]">AkhadaAI </span>
                 3D Gym<span className="hidden md:inline"> Studio</span>
               </h1>
               <p className="text-[11px] text-[#6E6E6E] hidden md:block">
-                WASD / Arrows to walk · Drag view to look around · Tap stations below
+                WASD / Arrows to walk · Drag view to look · Fullscreen supported
               </p>
             </div>
           </div>
@@ -381,7 +404,7 @@ export default function Akhada3DCampusPage() {
               value={languageCode}
               onChange={(e) => setLanguageCode(e.target.value)}
               aria-label="Select 3D campus language"
-              className="rounded-xl bg-[#F8F7FC] border border-slate-200 px-2 sm:px-3 py-1.5 text-xs font-semibold text-[#1A1A1A] max-w-[110px] sm:max-w-none"
+              className="rounded-xl bg-[#F8F7FC] border border-slate-200 px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-[#1A1A1A] w-[94px] sm:w-auto"
             >
               {LANGUAGE_LIST.map((l) => (
                 <option key={l.code} value={l.code}>
@@ -393,17 +416,101 @@ export default function Akhada3DCampusPage() {
         </div>
       </header>
 
-      <main className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-4 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+      <main className="max-w-[1440px] w-full mx-auto px-3 sm:px-6 py-4 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         <div className="lg:col-span-8 flex flex-col gap-3">
-          <div className="astro-card rounded-2xl overflow-hidden relative min-h-[380px] sm:min-h-[520px] flex-1 bg-[#161824] cursor-grab active:cursor-grabbing">
-            <div ref={mountRef} className="w-full h-full min-h-[380px] sm:min-h-[520px]" />
-            <div className="absolute top-3 left-3 bg-[#161824]/85 backdrop-blur px-3 py-1.5 rounded-full border border-purple-400/30 text-xs font-semibold text-white flex items-center gap-1.5 shadow-sm pointer-events-none">
-              <Compass className="h-3.5 w-3.5 text-[#A855F7]" />
-              <span>{currentZone.title}</span>
+          {/* 3D Viewport — Supports Clean Edge-to-Edge Fullscreen on Desktop & iOS/Android Mobile */}
+          <div
+            className={
+              isFullscreen
+                ? "fixed inset-0 z-50 bg-[#161824] flex flex-col"
+                : "astro-card rounded-2xl overflow-hidden relative min-h-[380px] sm:min-h-[540px] flex-1 bg-[#161824] cursor-grab active:cursor-grabbing"
+            }
+          >
+            <div
+              ref={mountRef}
+              className="w-full h-full flex-1 min-h-[380px]"
+            />
+
+            {/* Top-Left Active Station Pill */}
+            <div className="absolute top-3 left-3 bg-[#161824]/85 backdrop-blur px-3 py-1.5 rounded-full border border-purple-400/30 text-xs font-semibold text-white flex items-center gap-1.5 shadow-sm pointer-events-none max-w-[70%]">
+              <Compass className="h-3.5 w-3.5 text-[#A855F7] shrink-0" />
+              <span className="truncate">{currentZone.title}</span>
             </div>
-            <div className="hidden sm:flex absolute bottom-3 left-3 bg-[#161824]/85 backdrop-blur px-3 py-1.5 rounded-full border border-slate-600/40 text-[11px] font-medium text-slate-200 pointer-events-none">
-              WASD / Arrow keys to walk · Drag mouse to look around
-            </div>
+
+            {/* Top-Right Fullscreen Toggle Button */}
+            <button
+              type="button"
+              onClick={() => setIsFullscreen((f) => !f)}
+              className="absolute top-3 right-3 bg-[#161824]/85 hover:bg-[#7C3AED] backdrop-blur px-3 py-1.5 rounded-full border border-purple-400/40 text-xs font-semibold text-white flex items-center gap-1.5 shadow-md cursor-pointer transition"
+            >
+              {isFullscreen ? (
+                <>
+                  <Minimize2 className="h-3.5 w-3.5" />
+                  <span>Exit Fullscreen</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Full Screen</span>
+                </>
+              )}
+            </button>
+
+            {/* Receptionist Diya Live Wave & Speech Bubble */}
+            {activeZone === "reception" && (
+              <div className="absolute bottom-14 sm:bottom-12 left-3 right-3 sm:right-auto sm:max-w-sm bg-white/95 backdrop-blur rounded-2xl p-3 border border-purple-300 shadow-lg flex items-start gap-2.5">
+                <div className="h-8 w-8 rounded-full bg-pink-500 text-white flex items-center justify-center font-bold text-xs shrink-0">
+                  D
+                </div>
+                <div className="text-xs text-[#1A1A1A] min-w-0">
+                  <div className="font-bold text-[#7C3AED] flex items-center gap-1">
+                    <Sparkles className="h-3 w-3" /> Diya · Receptionist
+                  </div>
+                  <p className="mt-0.5 leading-snug">{greetingText}</p>
+                </div>
+              </div>
+            )}
+
+            {/* Trainer Vikram Speech Bubble */}
+            {activeZone === "trainer" && (
+              <div className="absolute bottom-14 sm:bottom-12 left-3 right-3 sm:right-auto sm:max-w-sm bg-white/95 backdrop-blur rounded-2xl p-3 border border-emerald-300 shadow-lg flex items-start gap-2.5">
+                <div className="h-8 w-8 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-xs shrink-0">
+                  V
+                </div>
+                <div className="text-xs text-[#1A1A1A] min-w-0">
+                  <div className="font-bold text-emerald-700">
+                    Coach Vikram · Trainer
+                  </div>
+                  <p className="mt-0.5 leading-snug">
+                    Hey {authUser?.display_name || "Champ"}! Cardio + workout split ready hai — Dictate notes record karo ya plan check karo!
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Fullscreen Quick Walk Bar or Desktop Hint */}
+            {isFullscreen ? (
+              <div className="bg-[#11131d]/95 border-t border-slate-800 px-3 py-2 flex items-center gap-2 overflow-x-auto">
+                {GYM_ZONES.map((z) => (
+                  <button
+                    key={z.id}
+                    type="button"
+                    onClick={() => walkToZone(z)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition ${
+                      activeZone === z.id
+                        ? "bg-[#7C3AED] text-white"
+                        : "bg-slate-800 text-slate-200 hover:bg-slate-700"
+                    }`}
+                  >
+                    {z.shortLabel}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="hidden sm:flex absolute bottom-3 left-3 bg-[#161824]/85 backdrop-blur px-3 py-1.5 rounded-full border border-slate-600/40 text-[11px] font-medium text-slate-200 pointer-events-none">
+                WASD / Arrows to walk · Drag mouse to look · Receptionist waves when you approach!
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -492,6 +599,10 @@ export default function Akhada3DCampusPage() {
 
           {currentZone.id === "reception" && (
             <div className="space-y-3">
+              <div className="rounded-xl bg-pink-50 border border-pink-200 p-3 text-xs text-[#1A1A1A]">
+                <span className="font-bold text-pink-700">Diya (Receptionist):</span>{" "}
+                {greetingText}
+              </div>
               <input
                 value={callName}
                 onChange={(e) => setCallName(e.target.value)}
