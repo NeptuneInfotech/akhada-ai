@@ -14,7 +14,7 @@ from app.db import (
     list_wakeup_calls,
     list_workout_logs,
 )
-from app.routers import coach, cowork_mcp, judge, nutrition, plans, samvaad, voices, wakeup
+from app.routers import auth, coach, cowork_mcp, judge, nutrition, plans, samvaad, voices, wakeup
 from app.services.sarvam_client import LANGUAGE_SPEAKER_MAP
 from app.session import get_session_id
 
@@ -41,6 +41,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(auth.router)
 app.include_router(coach.router)
 app.include_router(plans.router)
 app.include_router(judge.router)

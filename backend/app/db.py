@@ -106,6 +106,15 @@ def init_db(db_path: str | None = None) -> None:
                 language_code TEXT DEFAULT 'hi-IN',
                 created_at TEXT NOT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL UNIQUE,
+                display_name TEXT NOT NULL,
+                role TEXT NOT NULL DEFAULT 'member',
+                password_hash TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
             """
         )
         # Idempotent migration for pre-existing production SQLite DBs
@@ -131,6 +140,42 @@ def get_conn(db_path: str | None = None) -> Iterator[sqlite3.Connection]:
         conn.commit()
     finally:
         conn.close()
+
+
+def create_user(
+    *,
+    username: str,
+    display_name: str,
+    role: str,
+    password_hash: str,
+    db_path: str | None = None,
+) -> dict[str, Any]:
+    created_at = _now_iso()
+    with get_conn(db_path) as conn:
+        cur = conn.execute(
+            """
+            INSERT INTO users (username, display_name, role, password_hash, created_at)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (username, display_name, role, password_hash, created_at),
+        )
+        row = conn.execute("SELECT * FROM users WHERE id = ?", (cur.lastrowid,)).fetchone()
+        return dict(row)
+
+
+def get_user_by_username(username: str, db_path: str | None = None) -> dict[str, Any] | None:
+    with get_conn(db_path) as conn:
+        row = conn.execute(
+            "SELECT * FROM users WHERE LOWER(username) = LOWER(?)",
+            (username.strip(),),
+        ).fetchone()
+        return dict(row) if row else None
+
+
+def get_user_by_id(user_id: int, db_path: str | None = None) -> dict[str, Any] | None:
+    with get_conn(db_path) as conn:
+        row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+        return dict(row) if row else None
 
 
 def clear_session_data(session_id: str, db_path: str | None = None) -> int:

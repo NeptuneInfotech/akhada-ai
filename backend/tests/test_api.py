@@ -487,3 +487,56 @@ def test_per_user_session_isolation(tmp_path):
     dash_a_after = client.get("/api/dashboard", headers={"X-Akhada-Session": "athlete_alice_01"})
     assert dash_a_after.json()["workout_logs"] == []
     assert dash_a_after.json()["prism_checks"] == []
+
+
+def test_multi_member_auth_and_cross_device_isolation(tmp_path):
+    client = _client(tmp_path)
+
+    reg1 = client.post(
+        "/api/auth/register",
+        json={"username": "rahul_gym", "password": "pass1234", "display_name": "Rahul", "role": "member"},
+    )
+    assert reg1.status_code == 200
+    tok1 = reg1.json()["token"]
+    assert reg1.json()["user"]["username"] == "rahul_gym"
+
+    reg2 = client.post(
+        "/api/auth/register",
+        json={"username": "coach_vikram", "password": "pass5678", "display_name": "Coach Vikram", "role": "trainer"},
+    )
+    assert reg2.status_code == 200
+    tok2 = reg2.json()["token"]
+
+    # Duplicate username rejected cleanly
+    dup = client.post("/api/auth/register", json={"username": "rahul_gym", "password": "pass1234"})
+    assert dup.status_code == 409
+
+    # Wrong password rejected with 401
+    bad_login = client.post("/api/auth/login", json={"username": "rahul_gym", "password": "wrong"})
+    assert bad_login.status_code == 401
+
+    # Valid login + cross-device isolation
+    good_login = client.post("/api/auth/login", json={"username": "rahul_gym", "password": "pass1234"})
+    assert good_login.status_code == 200
+    tok1_login = good_login.json()["token"]
+
+    # Rahul logs a set from Phone (tok1) and reads from Laptop (tok1_login)
+    log_r = client.post(
+        "/api/coach/text-turn",
+        headers={"Authorization": f"Bearer {tok1}"},
+        json={"text": "Bench press 70kg 8 reps", "language_code": "hi-IN"},
+    )
+    assert log_r.status_code == 200
+
+    dash_r_laptop = client.get("/api/dashboard", headers={"Authorization": f"Bearer {tok1_login}"})
+    assert dash_r_laptop.status_code == 200
+    assert len(dash_r_laptop.json()["workout_logs"]) == 1
+
+    # Coach Vikram sees zero of Rahul's private logs
+    dash_v = client.get("/api/dashboard", headers={"Authorization": f"Bearer {tok2}"})
+    assert dash_v.status_code == 200
+    assert dash_v.json()["workout_logs"] == []
+
+    me = client.get("/api/auth/me", headers={"Authorization": f"Bearer {tok2}"})
+    assert me.status_code == 200
+    assert me.json()["user"]["role"] == "trainer"

@@ -33,10 +33,10 @@
    Calibrated probability scoring (`noul`, `score`, `choice` on `/v2/systemone`) tells you whether skipping today is legitimate recovery or pure procrastination — followed by a localized coach roast.
 7. **Sarvam Indus Cowork Connector (`MCP /mcp` + Bundled Skill)**  
    Connect **Indus Cowork** cleanly with zero auth at `https://akhada.neptuneinfotech.in/mcp` (`get_workout_summary`, `get_overload_targets`, `get_meal_nutrition_status`, `evaluate_fitness_excuse`). See [docs/cowork.md](docs/cowork.md).
-8. **Per-User Personal Workspace & Daily Workout Gym Card (`X-Akhada-Session`)**  
-   Implemented directly from Checkpoint 3 Stranger Test feedback: every visitor starts in a clean isolated `My Log` session (with 1-click switching to `Sample Demo` or resetting personal logs) and can view/export a **Daily Workout Gym Card** PNG.
-9. **Walkable 3D Akhada Campus (`/3d`)**  
-   Interactive Three.js spatial gym at **[akhada.neptuneinfotech.in/3d](https://akhada.neptuneinfotech.in/3d)** with 4 glowing zones (*Reception & Wake-Up Desk*, *Lifting Floor*, *Akhada Canteen*, *Trainer Corner*) — navigate via WASD/Arrow keys on desktop or 1-tap zone buttons on mobile.
+8. **Multi-Member Gym Auth & Personal Daily Gym Card (`/api/auth/*` + `X-Akhada-Session`)**  
+   Supports 100+ gym members & trainers (`Member Login` / `Join Gym` with salted PBKDF2 auth tokens) syncing personal logs across mobile and gym kiosks, plus guest isolation (`My Log` ↔ `Sample Demo`) and 1-click **Daily Workout Gym Card** PNG export.
+9. **Walkable 3D Akhada Gym Studio (`/3d`)**  
+   Procedural Three.js gym at **[akhada.neptuneinfotech.in/3d](https://akhada.neptuneinfotech.in/3d)** featuring rubber tile flooring, purple sprint turf lane, wall mirrors, neon Akhada signage, squat rack + Olympic barbell, dumbbell rack, punching bag, reception desk, nutrition bar, treadmill, and animated athlete avatar.
 
 ---
 
@@ -98,7 +98,7 @@ flowchart LR
 ### Engineering Docs, Cowork & Eval Report Card
 - [Cowork MCP Setup Guide](docs/cowork.md) & [Bundled Cowork Skill](cowork/akhada-coach/SKILL.md)
 - [Voice Agents — Samvaad + Spokiva Core](docs/voice-agent.md)
-- [Automated Test & Multilingual Eval Report Card (`46/46` Passing)](docs/REPORT_CARD.md)
+- [Automated Test & Multilingual Eval Report Card (`47/47` Passing)](docs/REPORT_CARD.md)
 - [System Architecture](docs/ARCHITECTURE.md) · [Sarvam AI Integration Reference](docs/SARVAM_INTEGRATION.md) · [Deployment Guide](docs/DEPLOYMENT.md)
 - Agent Rules & Skills: [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md), `.agents/skills/`
 
@@ -109,7 +109,7 @@ flowchart LR
 ### Install on Android / iOS (No App Store Needed)
 1. Open **[https://akhada.neptuneinfotech.in](https://akhada.neptuneinfotech.in)** on Chrome (Android) or Safari (iOS).
 2. Tap **Install App** / **Add to Home Screen** (`manifest.json` standalone PWA enabled).
-3. Follow the on-screen 3-step Quick Start guide (`Pick Language -> Coach Mic / Preset -> Meal Scan or Live Wake-Up Call`), or click **3D Akhada** (`/3d`) to walk the virtual gym.
+3. Follow the on-screen 3-step Quick Start guide (`Pick Language -> Coach Mic / Preset -> Meal Scan or Live Wake-Up Call`), or click **3D Gym** (`/3d`) to walk the virtual studio.
 
 ### Local Development & Test Verification
 ```bash
@@ -120,7 +120,7 @@ cd backend
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-.venv/bin/python -m pytest tests/ -v   # 46/46 passing
+.venv/bin/python -m pytest tests/ -v   # 47/47 passing
 uvicorn app.main:app --reload --port 8000
 
 cd ../frontend

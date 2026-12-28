@@ -16,72 +16,37 @@ import {
   Volume2,
 } from "lucide-react";
 import {
+  AuthUser,
   DashboardSnapshot,
   fetchDashboard,
+  getStoredAuthUser,
   playBase64Audio,
   postPrismJudge,
   postTextTurn,
   postWakeupCall,
+  setActiveWorkspaceMode,
 } from "@/lib/api";
 import { LANGUAGE_LIST, getLanguagePack } from "@/lib/languages";
-
-type ZoneId = "reception" | "lifting" | "canteen" | "trainer";
-
-interface ZoneMeta {
-  id: ZoneId;
-  title: string;
-  subtitle: string;
-  sarvamStack: string;
-  pos: [number, number];
-  colorHex: number;
-}
-
-const ZONES: ZoneMeta[] = [
-  {
-    id: "reception",
-    title: "Reception & Wake-Up Desk",
-    subtitle: "Trigger Spokiva PSTN wake-up calls & daily check-in",
-    sarvamStack: "Spokiva Voice AI · Sarvam 105B · Bulbul v4",
-    pos: [-5.5, -4.5],
-    colorHex: 0x7c3aed,
-  },
-  {
-    id: "lifting",
-    title: "Lifting Floor (Bench & Squats)",
-    subtitle: "Log workout sets & calculate +2.5kg progressive overload",
-    sarvamStack: "Saaras v4 · Sarvam 105B · Bulbul v4 Flash",
-    pos: [5.5, -4.5],
-    colorHex: 0x6d28d9,
-  },
-  {
-    id: "canteen",
-    title: "Akhada Canteen & Excuse Counter",
-    subtitle: "Audit cheat-meal excuses with calibrated Prism probabilities",
-    sarvamStack: "Token Factory Vision · Sarvam Prism",
-    pos: [-5.5, 4.5],
-    colorHex: 0xd97706,
-  },
-  {
-    id: "trainer",
-    title: "Trainer & Recovery Corner",
-    subtitle: "Inspect Document AI workout plans & Dictate recovery score",
-    sarvamStack: "Document AI · Sarvam Dictate · Cowork MCP",
-    pos: [5.5, 4.5],
-    colorHex: 0x059669,
-  },
-];
+import {
+  GYM_ZONES,
+  ZoneId,
+  ZoneMeta,
+  buildGymEnvironment,
+} from "@/lib/gymScene3d";
+import AuthModal from "@/components/AuthModal";
 
 export default function Akhada3DCampusPage() {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const walkTargetRef = useRef<{ x: number; z: number } | null>(null);
   const keysRef = useRef<Record<string, boolean>>({});
   const activeZoneRef = useRef<ZoneId | null>(null);
+  const cameraYawRef = useRef<number>(0);
 
   const [activeZone, setActiveZone] = useState<ZoneId | null>("lifting");
   const [languageCode, setLanguageCode] = useState("hi-IN");
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [snapshot, setSnapshot] = useState<DashboardSnapshot | null>(null);
 
-  // Live station inputs
   const [setInput, setSetInput] = useState("");
   const [coachFeedback, setCoachFeedback] = useState("");
   const [excuseInput, setExcuseInput] = useState("");
@@ -94,23 +59,37 @@ export default function Akhada3DCampusPage() {
   const langPack = getLanguagePack(languageCode);
 
   useEffect(() => {
+    const stored = getStoredAuthUser();
     fetchDashboard()
-      .then((d) => setSnapshot(d))
+      .then((d) => {
+        setAuthUser(stored);
+        setSnapshot(d);
+      })
       .catch(() => {});
   }, []);
+
+  async function handleAuthChange(nextUser: AuthUser | null) {
+    setAuthUser(nextUser);
+    setActiveWorkspaceMode("personal");
+    try {
+      const dash = await fetchDashboard();
+      setSnapshot(dash);
+    } catch {
+      // ignore offline
+    }
+  }
 
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xf4f2fb);
-    scene.fog = new THREE.Fog(0xf4f2fb, 18, 42);
+    const { beacons, athlete } = buildGymEnvironment(scene);
 
     const width = container.clientWidth || 800;
     const height = container.clientHeight || 520;
     const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 100);
-    camera.position.set(0, 11.5, 13.5);
+    camera.position.set(0, 7.5, 11.5);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(width, height);
@@ -119,124 +98,29 @@ export default function Akhada3DCampusPage() {
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
 
-    // Lighting
-    const hemi = new THREE.HemisphereLight(0xffffff, 0xd8bbfb, 1.15);
-    scene.add(hemi);
-    const dir = new THREE.DirectionalLight(0xffffff, 1.0);
-    dir.position.set(8, 15, 10);
-    dir.castShadow = true;
-    scene.add(dir);
-
-    // Gym Floor & Center Akhada Mat
-    const floorGeo = new THREE.PlaneGeometry(30, 24);
-    const floorMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      roughness: 0.9,
-    });
-    const floor = new THREE.Mesh(floorGeo, floorMat);
-    floor.rotation.x = -Math.PI / 2;
-    floor.receiveShadow = true;
-    scene.add(floor);
-
-    const grid = new THREE.GridHelper(28, 28, 0xd8bbfb, 0xede7fb);
-    grid.position.y = 0.01;
-    scene.add(grid);
-
-    const centerMat = new THREE.MeshStandardMaterial({
-      color: 0xede7fb,
-      roughness: 0.8,
-    });
-    const centerPad = new THREE.Mesh(
-      new THREE.CylinderGeometry(2.8, 2.8, 0.05, 32),
-      centerMat
-    );
-    centerPad.position.y = 0.03;
-    scene.add(centerPad);
-
-    // 4 Stations Props + Glowing Pads
-    const beacons: THREE.Mesh[] = [];
-    ZONES.forEach((zone) => {
-      const [zx, zz] = zone.pos;
-      const pad = new THREE.Mesh(
-        new THREE.CylinderGeometry(2.1, 2.2, 0.1, 28),
-        new THREE.MeshStandardMaterial({
-          color: zone.colorHex,
-          transparent: true,
-          opacity: 0.18,
-        })
+    // Mouse / touch drag to orbit horizontal camera angle
+    let dragging = false;
+    let lastX = 0;
+    const onPointerDown = (e: PointerEvent) => {
+      dragging = true;
+      lastX = e.clientX;
+    };
+    const onPointerMove = (e: PointerEvent) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      lastX = e.clientX;
+      cameraYawRef.current = THREE.MathUtils.clamp(
+        cameraYawRef.current - dx * 0.006,
+        -1.15,
+        1.15
       );
-      pad.position.set(zx, 0.05, zz);
-      scene.add(pad);
-
-      const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(2.1, 0.07, 12, 48),
-        new THREE.MeshStandardMaterial({ color: zone.colorHex })
-      );
-      ring.rotation.x = Math.PI / 2;
-      ring.position.set(zx, 0.11, zz);
-      scene.add(ring);
-
-      // Station Pillar / Equipment
-      const propMat = new THREE.MeshStandardMaterial({
-        color: zone.colorHex,
-        roughness: 0.4,
-      });
-
-      if (zone.id === "lifting") {
-        // Squat Rack / Barbell silhouette
-        const rackL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.1, 0.2), propMat);
-        rackL.position.set(zx - 0.9, 1.05, zz - 0.6);
-        const rackR = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.1, 0.2), propMat);
-        rackR.position.set(zx + 0.9, 1.05, zz - 0.6);
-        const bar = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.06, 0.06, 2.6, 12),
-          new THREE.MeshStandardMaterial({ color: 0x1a1a1a })
-        );
-        bar.rotation.z = Math.PI / 2;
-        bar.position.set(zx, 1.5, zz - 0.6);
-        scene.add(rackL, rackR, bar);
-      } else {
-        const desk = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.9, 0.9), propMat);
-        desk.position.set(zx, 0.45, zz - 0.6);
-        desk.castShadow = true;
-        scene.add(desk);
-      }
-
-      const beacon = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.32),
-        new THREE.MeshStandardMaterial({
-          color: zone.colorHex,
-          emissive: zone.colorHex,
-          emissiveIntensity: 0.35,
-        })
-      );
-      beacon.position.set(zx, 2.3, zz - 0.6);
-      beacons.push(beacon);
-      scene.add(beacon);
-    });
-
-    // Player Avatar
-    const player = new THREE.Group();
-    const body = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.35, 0.75, 8, 16),
-      new THREE.MeshStandardMaterial({ color: 0x7c3aed, roughness: 0.35 })
-    );
-    body.position.y = 0.85;
-    body.castShadow = true;
-    const head = new THREE.Mesh(
-      new THREE.SphereGeometry(0.28, 16, 16),
-      new THREE.MeshStandardMaterial({ color: 0x1a1a1a })
-    );
-    head.position.y = 1.65;
-    const shadowHalo = new THREE.Mesh(
-      new THREE.RingGeometry(0.45, 0.58, 32),
-      new THREE.MeshBasicMaterial({ color: 0x7c3aed, side: THREE.DoubleSide })
-    );
-    shadowHalo.rotation.x = -Math.PI / 2;
-    shadowHalo.position.y = 0.04;
-    player.add(body, head, shadowHalo);
-    player.position.set(0, 0, 0.8);
-    scene.add(player);
+    };
+    const onPointerUp = () => {
+      dragging = false;
+    };
+    renderer.domElement.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (
@@ -270,7 +154,7 @@ export default function Akhada3DCampusPage() {
     const animate = () => {
       rafId = requestAnimationFrame(animate);
       const dt = Math.min(0.05, clock.getDelta());
-      const speed = 5.5;
+      const speed = 5.4;
 
       let vx = 0;
       let vz = 0;
@@ -280,44 +164,71 @@ export default function Akhada3DCampusPage() {
       if (keys["a"] || keys["arrowleft"]) vx -= 1;
       if (keys["d"] || keys["arrowright"]) vx += 1;
 
+      let isMoving = false;
       if (vx !== 0 || vz !== 0) {
-        const len = Math.hypot(vx, vz);
-        player.position.x = THREE.MathUtils.clamp(
-          player.position.x + (vx / len) * speed * dt,
-          -11,
-          11
+        isMoving = true;
+        // Rotate movement vector by camera yaw
+        const yaw = cameraYawRef.current;
+        const rx = vx * Math.cos(yaw) + vz * Math.sin(yaw);
+        const rz = -vx * Math.sin(yaw) + vz * Math.cos(yaw);
+        const len = Math.hypot(rx, rz);
+        const nx = rx / len;
+        const nz = rz / len;
+        athlete.root.position.x = THREE.MathUtils.clamp(
+          athlete.root.position.x + nx * speed * dt,
+          -12,
+          12
         );
-        player.position.z = THREE.MathUtils.clamp(
-          player.position.z + (vz / len) * speed * dt,
+        athlete.root.position.z = THREE.MathUtils.clamp(
+          athlete.root.position.z + nz * speed * dt,
           -8.5,
-          8.5
+          8.8
         );
+        athlete.root.rotation.y = Math.atan2(nx, nz);
       } else if (walkTargetRef.current) {
-        const tx = walkTargetRef.current.x;
-        const tz = walkTargetRef.current.z;
-        const dx = tx - player.position.x;
-        const dz = tz - player.position.z;
+        const dx = walkTargetRef.current.x - athlete.root.position.x;
+        const dz = walkTargetRef.current.z - athlete.root.position.z;
         const dist = Math.hypot(dx, dz);
-        if (dist > 0.18) {
-          player.position.x += (dx / dist) * speed * dt;
-          player.position.z += (dz / dist) * speed * dt;
+        if (dist > 0.2) {
+          isMoving = true;
+          const nx = dx / dist;
+          const nz = dz / dist;
+          athlete.root.position.x += nx * speed * dt;
+          athlete.root.position.z += nz * speed * dt;
+          athlete.root.rotation.y = Math.atan2(nx, nz);
         } else {
           walkTargetRef.current = null;
         }
       }
 
-      // Spin floating zone beacons
+      // Stride / idle limb animation
       const t = clock.elapsedTime;
+      if (isMoving) {
+        const swing = Math.sin(t * 10) * 0.55;
+        athlete.leftLeg.rotation.x = swing;
+        athlete.rightLeg.rotation.x = -swing;
+        athlete.leftArm.rotation.x = -swing * 0.8;
+        athlete.rightArm.rotation.x = swing * 0.8;
+      } else {
+        athlete.leftLeg.rotation.x *= 0.85;
+        athlete.rightLeg.rotation.x *= 0.85;
+        athlete.leftArm.rotation.x *= 0.85;
+        athlete.rightArm.rotation.x *= 0.85;
+      }
+
       beacons.forEach((b, idx) => {
         b.rotation.y = t * 1.4 + idx;
-        b.position.y = 2.3 + Math.sin(t * 2 + idx) * 0.14;
+        b.position.y = 3.35 + Math.sin(t * 2 + idx) * 0.14;
       });
 
-      // Detect nearest active zone
+      // Active zone detection
       let found: ZoneId | null = null;
-      for (const z of ZONES) {
-        const d = Math.hypot(player.position.x - z.pos[0], player.position.z - z.pos[1]);
-        if (d < 2.65) {
+      for (const z of GYM_ZONES) {
+        const d = Math.hypot(
+          athlete.root.position.x - z.pos[0],
+          athlete.root.position.z - z.pos[1]
+        );
+        if (d < 2.8) {
           found = z.id;
           break;
         }
@@ -327,10 +238,19 @@ export default function Akhada3DCampusPage() {
         setActiveZone(found);
       }
 
-      // Smooth follow camera
-      camera.position.x += (player.position.x * 0.45 - camera.position.x) * 0.08;
-      camera.position.z += (player.position.z * 0.45 + 12.5 - camera.position.z) * 0.08;
-      camera.lookAt(player.position.x * 0.5, 0.8, player.position.z * 0.5);
+      // Smooth orbit follow camera behind athlete
+      const yaw = cameraYawRef.current;
+      const distCam = 9.8;
+      const targetCamX = athlete.root.position.x + Math.sin(yaw) * distCam;
+      const targetCamZ = athlete.root.position.z + Math.cos(yaw) * distCam;
+      camera.position.x += (targetCamX - camera.position.x) * 0.08;
+      camera.position.y += (6.4 - camera.position.y) * 0.08;
+      camera.position.z += (targetCamZ - camera.position.z) * 0.08;
+      camera.lookAt(
+        athlete.root.position.x,
+        1.25,
+        athlete.root.position.z - 0.6
+      );
 
       renderer.render(scene, camera);
     };
@@ -339,6 +259,9 @@ export default function Akhada3DCampusPage() {
 
     return () => {
       cancelAnimationFrame(rafId);
+      renderer.domElement.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("resize", handleResize);
@@ -347,7 +270,7 @@ export default function Akhada3DCampusPage() {
   }, []);
 
   function walkToZone(zone: ZoneMeta) {
-    walkTargetRef.current = { x: zone.pos[0], z: zone.pos[1] + 0.6 };
+    walkTargetRef.current = { x: zone.pos[0], z: zone.pos[1] + 0.9 };
     activeZoneRef.current = zone.id;
     setActiveZone(zone.id);
   }
@@ -402,7 +325,7 @@ export default function Akhada3DCampusPage() {
   }
 
   async function handleQuickPreviewCall() {
-    const name = callName.trim() || "Champion";
+    const name = callName.trim() || authUser?.display_name || "Champion";
     if (busy) return;
     setBusy(true);
     try {
@@ -426,60 +349,62 @@ export default function Akhada3DCampusPage() {
     }
   }
 
-  const currentZone = ZONES.find((z) => z.id === activeZone) || ZONES[1];
+  const currentZone = GYM_ZONES.find((z) => z.id === activeZone) || GYM_ZONES[1];
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8F7FC]">
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl bg-[#F8F7FC] hover:bg-[#EDE7FB] border border-slate-200 text-[#1A1A1A]"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl bg-[#F8F7FC] hover:bg-[#EDE7FB] border border-slate-200 text-[#1A1A1A] shrink-0"
             >
               <ArrowLeft className="h-3.5 w-3.5" /> Dashboard
             </Link>
             <div className="min-w-0">
-              <h1 className="font-display font-extrabold text-base sm:text-lg text-[#1A1A1A] truncate">
-                Walkable <span className="text-[#7C3AED]">3D Akhada Campus</span>
+              <h1 className="font-display font-extrabold text-sm sm:text-lg text-[#1A1A1A] truncate">
+                <span className="text-[#7C3AED]">AkhadaAI</span> 3D Gym Studio
               </h1>
-              <p className="text-[11px] text-[#6E6E6E] hidden sm:block">
-                Walk with WASD / Arrow Keys or tap any gym station below
+              <p className="text-[11px] text-[#6E6E6E] hidden md:block">
+                WASD / Arrows to walk · Drag view to look around · Tap stations below
               </p>
             </div>
           </div>
 
-          <select
-            value={languageCode}
-            onChange={(e) => setLanguageCode(e.target.value)}
-            aria-label="Select 3D campus language"
-            className="rounded-xl bg-[#F8F7FC] border border-slate-200 px-3 py-1.5 text-xs font-semibold text-[#1A1A1A]"
-          >
-            {LANGUAGE_LIST.map((l) => (
-              <option key={l.code} value={l.code}>
-                {l.label}
-              </option>
-            ))}
-          </select>
+          <div className="flex items-center gap-2 shrink-0">
+            <AuthModal user={authUser} onAuthChange={handleAuthChange} />
+            <select
+              value={languageCode}
+              onChange={(e) => setLanguageCode(e.target.value)}
+              aria-label="Select 3D campus language"
+              className="rounded-xl bg-[#F8F7FC] border border-slate-200 px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-[#1A1A1A] max-w-[125px] sm:max-w-none"
+            >
+              {LANGUAGE_LIST.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.label}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
       </header>
 
       <main className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-4 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        {/* 3D Viewport + Tap-to-Walk Zone Bar */}
         <div className="lg:col-span-8 flex flex-col gap-3">
-          <div className="astro-card rounded-2xl overflow-hidden relative min-h-[380px] sm:min-h-[500px] flex-1">
-            <div ref={mountRef} className="w-full h-full min-h-[380px] sm:min-h-[500px]" />
-            <div className="absolute top-3 left-3 bg-white/90 backdrop-blur px-3 py-1.5 rounded-full border border-slate-200 text-xs font-semibold text-[#1A1A1A] flex items-center gap-1.5 shadow-sm">
-              <Compass className="h-3.5 w-3.5 text-[#7C3AED]" />
+          <div className="astro-card rounded-2xl overflow-hidden relative min-h-[380px] sm:min-h-[520px] flex-1 bg-[#161824] cursor-grab active:cursor-grabbing">
+            <div ref={mountRef} className="w-full h-full min-h-[380px] sm:min-h-[520px]" />
+            <div className="absolute top-3 left-3 bg-[#161824]/85 backdrop-blur px-3 py-1.5 rounded-full border border-purple-400/30 text-xs font-semibold text-white flex items-center gap-1.5 shadow-sm pointer-events-none">
+              <Compass className="h-3.5 w-3.5 text-[#A855F7]" />
               <span>{currentZone.title}</span>
             </div>
-            <div className="hidden sm:flex absolute bottom-3 left-3 bg-white/90 backdrop-blur px-3 py-1.5 rounded-full border border-slate-200 text-[11px] font-medium text-[#6E6E6E] shadow-sm">
-              Use W A S D or Arrow Keys to walk around the gym
+            <div className="hidden sm:flex absolute bottom-3 left-3 bg-[#161824]/85 backdrop-blur px-3 py-1.5 rounded-full border border-slate-600/40 text-[11px] font-medium text-slate-200 pointer-events-none">
+              WASD / Arrow keys to walk · Drag mouse to look around
             </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {ZONES.map((z) => (
+            {GYM_ZONES.map((z) => (
               <button
                 key={z.id}
                 type="button"
@@ -490,16 +415,15 @@ export default function Akhada3DCampusPage() {
                     : "bg-white border-slate-200 text-[#1A1A1A] hover:border-[#D8BBFB]"
                 }`}
               >
-                <div className="text-xs font-bold truncate">{z.title}</div>
+                <div className="text-xs font-bold truncate">{z.shortLabel}</div>
                 <div className="text-[11px] opacity-75 truncate mt-0.5">
-                  Tap to walk here
+                  Walk to equipment
                 </div>
               </button>
             ))}
           </div>
         </div>
 
-        {/* Interactive Station Control Card */}
         <div className="lg:col-span-4 astro-card rounded-2xl p-5 flex flex-col gap-4">
           <div className="pb-3 border-b border-slate-100">
             <span className="inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EDE7FB] text-[#6D28D9]">
@@ -552,7 +476,8 @@ export default function Akhada3DCampusPage() {
               )}
               <div className="rounded-xl bg-[#F8F7FC] border border-slate-200 p-3 flex items-center justify-between text-xs">
                 <span className="font-semibold text-[#6E6E6E] flex items-center gap-1.5">
-                  <Dumbbell className="h-3.5 w-3.5 text-[#7C3AED]" /> Session Sets
+                  <Dumbbell className="h-3.5 w-3.5 text-[#7C3AED]" />{" "}
+                  {authUser ? `${authUser.display_name}'s Sets` : "My Session Sets"}
                 </span>
                 <span className="font-bold text-[#1A1A1A]">
                   {snapshot?.workout_logs.length ?? 0} sets ·{" "}
@@ -567,7 +492,11 @@ export default function Akhada3DCampusPage() {
               <input
                 value={callName}
                 onChange={(e) => setCallName(e.target.value)}
-                placeholder="Your name (e.g. Aarav)"
+                placeholder={
+                  authUser
+                    ? `Member: ${authUser.display_name}`
+                    : "Your name (e.g. Rahul)"
+                }
                 className="w-full rounded-xl bg-[#F8F7FC] border border-slate-200 px-3 py-2 text-xs text-[#1A1A1A]"
               />
               <button

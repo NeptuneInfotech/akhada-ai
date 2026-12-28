@@ -124,11 +124,51 @@ export interface DashboardSnapshot {
 
 export type WorkspaceMode = "personal" | "demo";
 
+export interface AuthUser {
+  id: number;
+  username: string;
+  display_name: string;
+  role: "member" | "trainer" | string;
+  session_id: string;
+}
+
 const PERSONAL_ID_KEY = "akhada_personal_session_id";
 const MODE_KEY = "akhada_workspace_mode";
+const AUTH_TOKEN_KEY = "akhada_auth_token";
+const AUTH_USER_KEY = "akhada_auth_user";
+
+export function getStoredAuthUser(): AuthUser | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(AUTH_USER_KEY);
+    return raw ? (JSON.parse(raw) as AuthUser) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function getAuthToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(AUTH_TOKEN_KEY);
+}
+
+function saveAuth(token: string, user: AuthUser) {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(AUTH_TOKEN_KEY, token);
+  window.localStorage.setItem(AUTH_USER_KEY, JSON.stringify(user));
+  window.localStorage.setItem(MODE_KEY, "personal");
+}
+
+export function logoutMember() {
+  if (typeof window === "undefined") return;
+  window.localStorage.removeItem(AUTH_TOKEN_KEY);
+  window.localStorage.removeItem(AUTH_USER_KEY);
+}
 
 export function getOrCreatePersonalSessionId(): string {
   if (typeof window === "undefined") return "demo";
+  const user = getStoredAuthUser();
+  if (user?.session_id) return user.session_id;
   let id = window.localStorage.getItem(PERSONAL_ID_KEY);
   if (!id || !/^[a-zA-Z0-9_-]{6,48}$/.test(id)) {
     const rand = Math.random().toString(36).slice(2, 10);
@@ -159,10 +199,51 @@ export function getActiveSessionId(): string {
 }
 
 function sessionHeaders(extra: Record<string, string> = {}): Record<string, string> {
+  const mode = getActiveWorkspaceMode();
+  const token = mode === "personal" ? getAuthToken() : null;
   return {
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
     "X-Akhada-Session": getActiveSessionId(),
     ...extra,
   };
+}
+
+export async function registerMember(payload: {
+  username: string;
+  password: string;
+  display_name: string;
+  role: "member" | "trainer";
+}): Promise<{ token: string; user: AuthUser }> {
+  const res = await fetch(`${API_BASE}/api/auth/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Registration failed");
+  }
+  const data = await res.json();
+  saveAuth(data.token, data.user);
+  return data;
+}
+
+export async function loginMember(payload: {
+  username: string;
+  password: string;
+}): Promise<{ token: string; user: AuthUser }> {
+  const res = await fetch(`${API_BASE}/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Login failed");
+  }
+  const data = await res.json();
+  saveAuth(data.token, data.user);
+  return data;
 }
 
 export async function fetchDashboard(): Promise<DashboardSnapshot> {
