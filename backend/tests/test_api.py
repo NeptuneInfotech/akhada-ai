@@ -666,3 +666,12 @@ def test_per_member_weekly_workout_card_isolation(tmp_path):
     assert check_a["schedule"][0]["focus"] == "Heavy Bench & Cardio"
 
 
+def test_security_headers_and_latency_observability(tmp_path):
+    client = _client(tmp_path)
+    res = client.get("/health")
+    assert res.status_code == 200
+    assert res.headers.get("X-Content-Type-Options") == "nosniff"
+    assert res.headers.get("X-Frame-Options") == "SAMEORIGIN"
+    assert res.headers.get("Referrer-Policy") == "strict-origin-when-cross-origin"
+    elapsed = float(res.headers.get("X-Process-Time-Ms", "-1"))
+    assert elapsed >= 0.0

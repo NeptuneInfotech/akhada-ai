@@ -9,13 +9,13 @@
 
 ## Visual Walkthrough
 
-| Live Dashboard & Wake-Up Call | Walkable 3D Gym Studio (`/3d`) |
+| Live Dashboard (11-Language UI) | Sculpted 3D Gym Studio (`/3d`) |
 |---|---|
 | ![AkhadaAI Dashboard](docs/dashboard.png) | ![AkhadaAI 3D Gym Studio](docs/3d-gym.png) |
-| **Hands-Free Coach & Dictate Journal** | **Spokiva Telephony & Sarvam Prism Judge** |
-| ![Hands-Free Coach & Dictate](docs/dictate.png) | ![Spokiva & Sarvam Prism](docs/prism.png) |
-| **System Architecture & Stack Sketch** | |
-| ![AkhadaAI Concept Sketch](docs/sketch.jpg) | |
+| **Per-Member Mon–Sun Workout Card** | **Hands-Free Coach & Dictate Journal** |
+| ![Member Weekly Workout Card](docs/weekly-card.png) | ![Hands-Free Coach & Dictate](docs/dictate.png) |
+| **Spokiva Telephony & Sarvam Prism Judge** | **System Architecture & Stack Sketch** |
+| ![Spokiva & Sarvam Prism](docs/prism.png) | ![AkhadaAI Concept Sketch](docs/sketch.jpg) |
 
 ---
 
@@ -24,7 +24,7 @@
 1. **Morning PSTN Wake-Up Call (`Spokiva Voice AI` + `Sarvam 105B` + `Content Studio` + `Voice Agents`)**  
    Places genuine outbound PSTN calls (`+918031337007`) via **Spokiva Voice AI** (`api.spokiva.in`) running **Sarvam 105B Conversations + Saaras v4 + Bulbul v4 Flash**, exposes a sub-50ms **Samvaad Voice Agent webhook** (`/api/samvaad/tool`), or previews scripts in a consent-verified cloned trainer voice via **Content Studio**.
 2. **Hands-Free Gym Coach & Progressive Overload PR Tracker (`Saaras v4` + `Sarvam 105B` + `Bulbul v4 Flash`)**  
-   Speak sets mid-workout (*"Bench press 60kg 10 reps done"*); AkhadaAI transcribes Hinglish/regional speech, logs sets & calories, starts a rest countdown timer, plays energetic native coaching audio, calculates your **next progressive overload PR target** (`+2.5kg` or `+2 reps`), and exports a 1-click **Share PR Card PNG**.
+   Speak sets or meals mid-workout (*"Bench press 60kg 10 reps done"* or *"150g paneer bhurji aur 2 roti"*); AkhadaAI transcribes Hinglish/regional speech, logs sets & meal macros cleanly, starts a rest countdown timer, plays energetic native coaching audio, calculates your **next progressive overload PR target** (`+2.5kg` or `+2 reps`), and exports a 1-click **Share PR Card PNG**.
 3. **Post-Workout Recovery Voice Journal (`Sarvam Dictate`)**  
    Dictate 15–60s reflections on soreness, sleep, or PRs; **Sarvam Dictate** transcribes clean punctuated notes while Sarvam 105B scores daily readiness (`1–10`).
 4. **Indian Meal & Food Label Vision Scanner (`Sarvam Token Factory · glm5.3-flash`)**  
@@ -35,10 +35,10 @@
    Calibrated probability scoring (`noul`, `score`, `choice` on `/v2/systemone`) tells you whether skipping today is legitimate recovery or pure procrastination — followed by a localized coach roast.
 7. **Sarvam Indus Cowork Connector (`MCP /mcp` + Bundled Skill)**  
    Connect **Indus Cowork** cleanly with zero auth at `https://akhada.neptuneinfotech.in/mcp` (`get_workout_summary`, `get_overload_targets`, `get_meal_nutrition_status`, `evaluate_fitness_excuse`). See [docs/cowork.md](docs/cowork.md).
-8. **Multi-Member Gym Auth & Personal Daily Gym Card (`/api/auth/*` + `X-Akhada-Session`)**  
-   Supports 100+ gym members & trainers (`Member Login` / `Join Gym` with salted PBKDF2 auth tokens) syncing personal logs across mobile and gym kiosks, plus guest isolation (`My Log` ↔ `Sample Demo`) and 1-click **Daily Workout Gym Card** PNG export.
-9. **Walkable 3D Akhada Gym Studio (`/3d` — Desktop & Mobile Fullscreen)**  
-   Procedural Three.js gym at **[akhada.neptuneinfotech.in/3d](https://akhada.neptuneinfotech.in/3d)** featuring edge-to-edge **Fullscreen mode**, 1-tap **Camera Reset**, inward-facing walls, purple sprint turf, squat rack, chest bench, cable crossover, lat pulldown, leg press, spin bike, punching bag, nutrition bar, **animated gym members**, **Coach Vikram**, and waving **Receptionist Diya** greeting in all 11 languages.
+8. **Multi-Member Auth & Customizable Mon–Sat + Sunday Rest Workout Card (`/api/auth/*`, `/api/weekly-card*`)**  
+   Supports 100+ gym members & trainers (`Member Login` / `Join Gym` with salted PBKDF2 auth tokens) syncing personal logs across mobile and gym kiosks, plus guest isolation (`My Log` ↔ `Sample Demo`), per-member customizable **Mon–Sat + Sunday Rest Workout Card** (`6-Day Split`, `Push/Pull/Legs`, `Fat Loss + HIIT`, or **Sarvam 105B AI Custom Split**), and 1-click PNG export.
+9. **Walkable Sculpted 3D Akhada Gym Studio (`/3d`) & 100% 11-Language UI**  
+   Procedural Three.js gym at **[akhada.neptuneinfotech.in/3d](https://akhada.neptuneinfotech.in/3d)** featuring edge-to-edge **Fullscreen mode**, 1-tap **Camera Reset**, **sculpted articulated anatomical 3D athletes** (bench press, hex-dumbbell curls, treadmill sprints, yoga push-ups, Coach Vikram, and waving Receptionist Diya), plus **complete UI localization (`src/lib/i18n.ts`)** across all 11 languages.
 
 ---
 
@@ -47,7 +47,7 @@
 | # | Sarvam Product | Model / Endpoint | Exact Role in AkhadaAI |
 |---|---|---|---|
 | 1 | **Saaras v4** | `saaras:v4` (`/speech-to-text`, `codemix` + gym `keyterms`) | Live hands-free gym voice transcription |
-| 2 | **Sarvam 105B** | `sarvam-105b-conversations` (`/v2/chat/completions`) | Workout extraction, coaching replies, wake-up scripts & PDF structuring |
+| 2 | **Sarvam 105B** | `sarvam-105b-conversations` (`/v2/chat/completions`) | Workout/meal extraction, coaching replies, AI Mon–Sun splits, wake-up scripts & PDF structuring |
 | 3 | **Token Factory (Vision)** | `glm5.3-flash` (`/v2/chat/completions`, multimodal `image_url`) | Meal plate & packaged nutrition label macro + swap analysis |
 | 4 | **Bulbul v4 Flash** | `bulbul:v4-flash` (`/text-to-speech`) | Native energetic regional coach audio across all **11** languages |
 | 5 | **Sarvam Dictate** | `dictate` (`/dictate`) | Long-form punctuated recovery & soreness journaling |
@@ -82,9 +82,9 @@
 
 ```mermaid
 flowchart LR
-    U[Gym User / Mic / Camera / PDF] --> FE[Next.js Mobile PWA + 3D Akhada /3d]
+    U[Gym User / Mic / Camera / PDF] --> FE[Next.js 11-Lang PWA + 3D Akhada /3d]
     CW[Sarvam Indus Cowork] -->|/mcp JSON-RPC 2.0| FE
-    FE -->|X-Akhada-Session Isolation| API[FastAPI + CreditGuardLimiter]
+    FE -->|X-Akhada-Session & Bearer Auth| API[FastAPI + GZip + CreditGuardLimiter]
     API --> STT[Saaras v4 & Sarvam Dictate]
     API --> LLM[Sarvam 105B Conversations]
     API --> TF[Token Factory Vision glm5.3-flash]
@@ -92,7 +92,7 @@ flowchart LR
     API --> PRISM[Sarvam Prism /v2/systemone]
     API --> DOC[Document AI + Mayura / Translate]
     API --> MCP[Cowork MCP & Samvaad Webhook]
-    API --> DB[(SQLite + Overload PR Engine)]
+    API --> DB[(SQLite + Overload PR & Weekly Card Engine)]
     API --> SPK[Spokiva Voice AI PSTN Calls]
     SPK -->|Core Pipeline| SARVAM_VOICE[Sarvam 105B + Saaras v4 + Bulbul v4]
 ```
@@ -100,7 +100,7 @@ flowchart LR
 ### Engineering Docs, Cowork & Eval Report Card
 - [Cowork MCP Setup Guide](docs/cowork.md) & [Bundled Cowork Skill](cowork/akhada-coach/SKILL.md)
 - [Voice Agents — Samvaad + Spokiva Core](docs/voice-agent.md)
-- [Automated Test & Multilingual Eval Report Card (`47/47` Passing)](docs/REPORT_CARD.md)
+- [Automated Test & Multilingual Eval Report Card (`51/51` Passing)](docs/REPORT_CARD.md)
 - [System Architecture](docs/ARCHITECTURE.md) · [Sarvam AI Integration Reference](docs/SARVAM_INTEGRATION.md) · [Deployment Guide](docs/DEPLOYMENT.md)
 - Agent Rules & Skills: [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md), `.agents/skills/`
 
@@ -122,7 +122,7 @@ cd backend
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-.venv/bin/python -m pytest tests/ -v   # 47/47 passing
+.venv/bin/python -m pytest tests/ -v   # 51/51 passing
 uvicorn app.main:app --reload --port 8000
 
 cd ../frontend

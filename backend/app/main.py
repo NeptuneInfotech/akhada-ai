@@ -1,6 +1,9 @@
 from contextlib import asynccontextmanager
-from fastapi import Depends, FastAPI
+import logging
+import time
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 
 from app.config import get_settings
 from app.db import (
@@ -19,6 +22,8 @@ from app.routers import auth, cards, coach, cowork_mcp, judge, nutrition, plans,
 from app.services.sarvam_client import LANGUAGE_SPEAKER_MAP
 from app.session import get_session_id
 
+logger = logging.getLogger("akhada_ai")
+
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
@@ -29,11 +34,12 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     title="AkhadaAI API",
     description="Voice-First Multilingual Indian AI Gym & Accountability Coach powered by Sarvam AI & Spokiva Voice AI",
-    version="0.5.0",
+    version="0.6.0",
     lifespan=lifespan,
 )
 
 settings = get_settings()
+app.add_middleware(GZipMiddleware, minimum_size=500)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
@@ -41,6 +47,25 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def add_security_and_latency_headers(request: Request, call_next):
+    started = time.perf_counter()
+    response = await call_next(request)
+    elapsed_ms = round((time.perf_counter() - started) * 1000, 2)
+    response.headers["X-Process-Time-Ms"] = str(elapsed_ms)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "SAMEORIGIN"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    logger.info(
+        '{"method":"%s","path":"%s","status":%d,"duration_ms":%.2f}',
+        request.method,
+        request.url.path,
+        response.status_code,
+        elapsed_ms,
+    )
+    return response
 
 app.include_router(auth.router)
 app.include_router(cards.router)
